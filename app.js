@@ -302,6 +302,7 @@
       radius: 10,
       fontId: 'Noto Sans Sinhala',
       fontScale: 100,
+      sizes: { title: 100, name: 100, school: 100, grade: 100, subject: 100, other: 100 },
       lineStyle: 'dotted',
       align: 'left',
       // Sheet
@@ -380,6 +381,29 @@
     return resolveAsset(getActiveTheme().bgImage || '');
   }
 
+  // Cartoon themes show their character until the user uploads a photo.
+  function getPhotoSrc() {
+    const mascot = getActiveTheme().mascot;
+    return mascot && state.photoSrc === 'assets/sample-student.svg' ? mascot : state.photoSrc;
+  }
+
+  function sizeOf(key) {
+    const sizes = state.sizes || {};
+    return (Number(sizes[key in sizes ? key : 'other']) || 100) / 100;
+  }
+
+  // Per-field sizes in % of label height, shrunk together only if the rows would not fit.
+  function getRowSizes(fields) {
+    const n = fields.length;
+    const base = (n <= 3 ? 6.4 : n === 4 ? 5.6 : n === 5 ? 4.9 : 4.35) * ((Number(state.fontScale) || 100) / 100);
+    const sizes = fields.map((f) => base * sizeOf(f.key));
+    let room = state.showHeader ? 62 : 80;
+    if (state.layout === 'top' && state.showPhoto) room *= 0.55;
+    const need = sizes.reduce((a, b) => a + b * 1.48, 0);
+    const fit = need > room ? room / need : 1;
+    return sizes.map((v) => v * fit);
+  }
+
   function getActiveFont() {
     return JMC_FONTS.find((f) => f.id === state.fontId) || JMC_FONTS[0];
   }
@@ -452,7 +476,7 @@
     const cardAlpha = (Number(state.cardOpacity) || 0) / 100;
     const scaleFactor = (Number(state.fontScale) || 100) / 100;
 
-    const showPhotoHere = state.showPhoto && !!state.photoSrc && state.layout !== 'card';
+    const showPhotoHere = state.showPhoto && !!getPhotoSrc() && state.layout !== 'card';
     const bodyClass = `bl-body layout-${state.layout}`;
 
     // Calculate photo frame size relative to label container
@@ -473,14 +497,14 @@
       return val.trim() !== '' || state.showEmptyFields;
     });
 
-    const rowFontSize = Math.max(4.4, Math.min(8.5, (activeFields.length <= 3 ? 6.4 : activeFields.length === 4 ? 5.6 : activeFields.length === 5 ? 4.9 : 4.35) * scaleFactor));
+    const rowSizes = getRowSizes(activeFields);
 
-    const fieldsHtml = activeFields.map((f) => {
+    const fieldsHtml = activeFields.map((f, i) => {
       const rawVal = f.key === 'subject' ? subjectOverride : (state.fieldsData[f.key] || '');
       const isEmpty = !rawVal.trim();
       const lineCls = state.lineStyle === 'dotted' ? 'line-dotted' : state.lineStyle === 'solid' ? 'line-solid' : '';
       return `
-        <div class="bl-field-row" style="font-size: ${rowFontSize.toFixed(2)}cqh;">
+        <div class="bl-field-row" style="font-size: ${rowSizes[i].toFixed(2)}cqh;">
           <span class="bl-field-label" style="color:${state.primaryColor};">${escapeHtml(f.label)} :</span>
           <span class="bl-field-value ${lineCls} ${isEmpty ? 'is-empty' : ''}" style="color:${state.textColor};">${isEmpty ? '' : escapeHtml(rawVal)}</span>
         </div>
@@ -495,7 +519,7 @@
       <div class="bl-header" style="background:${state.primaryColor}; color:${bannerText};">
         <div class="bl-header-left">
           ${state.showCrest && state.crestSrc ? `<img class="bl-crest" src="${escapeHtml(resolveAsset(state.crestSrc))}" alt="" />` : ''}
-          <span class="bl-title-text" style="font-size:${(6.0 * scaleFactor).toFixed(2)}cqh;">${escapeHtml(state.headerTitle || ' ')}</span>
+          <span class="bl-title-text" style="font-size:${(6.0 * scaleFactor * sizeOf('title')).toFixed(2)}cqh;">${escapeHtml(state.headerTitle || ' ')}</span>
         </div>
         ${state.yearBadge ? `<span class="bl-year-pill" style="background:${state.accentColor}; color:${pillText}; font-size:${(4.8 * scaleFactor).toFixed(2)}cqh;">${escapeHtml(state.yearBadge)}</span>` : ''}
       </div>
@@ -510,7 +534,7 @@
           <div class="${bodyClass}">
             ${showPhotoHere ? `
               <div class="bl-photo-wrap shape-${state.photoShape}" style="${photoStyle}">
-                <img src="${escapeHtml(resolveAsset(state.photoSrc))}" alt="" style="transform:${imgTransform};" />
+                <img src="${escapeHtml(resolveAsset(getPhotoSrc()))}" alt="" style="transform:${imgTransform};" />
               </div>
             ` : ''}
             <div class="bl-fields align-${state.align}" style="background:${hexToRgba(state.cardBg, cardAlpha)};">
@@ -524,7 +548,15 @@
   }
 
   // ==================== RENDER PREVIEW STAGE ====================
+  // Draw at most once per screen frame, so dragging a slider stays smooth.
+  let renderFrame = 0;
   function renderPreview() {
+    if (!renderFrame) renderFrame = requestAnimationFrame(renderNow);
+  }
+
+  function renderNow() {
+    cancelAnimationFrame(renderFrame);
+    renderFrame = 0;
     const dim = getSheetDimensionsMm();
 
     // Update dynamic print @page rule
@@ -582,7 +614,7 @@
   function fitZoom() {
     const scroll = document.getElementById('stageScroll');
     const availW = Math.max(280, scroll.clientWidth - 56);
-    const availH = Math.max(260, scroll.clientHeight - 56);
+    const availH = Math.max(160, scroll.clientHeight - 40);
     if (state.viewMode === 'single') {
       const dim = getSheetDimensionsMm();
       const targetW = 648;
@@ -592,7 +624,7 @@
       const isLand = state.orientation === 'landscape';
       const pxW = (isLand ? 297 : 210) * 3.7795275591;
       const pxH = (isLand ? 210 : 297) * 3.7795275591;
-      state.zoom = Math.max(0.28, Math.min(1.15, Math.min(availW / pxW, availH / pxH)));
+      state.zoom = Math.max(0.16, Math.min(1.15, Math.min(availW / pxW, availH / pxH)));
     }
     renderPreview();
   }
@@ -622,7 +654,7 @@
       const name = state.lang === 'si' ? theme.nameSi : theme.nameEn;
       return `
         <button type="button" class="theme-card ${active}" data-theme="${theme.id}">
-          <div class="theme-thumb" style="${bgStyle}"></div>
+          <div class="theme-thumb" style="${bgStyle.replace(/"/g, '&quot;')}">${theme.mascot ? `<img src="${resolveAsset(theme.mascot)}" alt="" />` : ''}</div>
           <span class="theme-name">${escapeHtml(name)}</span>
         </button>
       `;
@@ -790,6 +822,12 @@
     document.getElementById('valBorderWidth').textContent = `${state.borderWidth}`;
     document.getElementById('rangeRadius').value = state.radius;
     document.getElementById('valRadius').textContent = `${state.radius}px`;
+
+    Object.keys(createDefaultState().sizes).forEach((k) => {
+      const v = Math.round(sizeOf(k) * 100);
+      document.getElementById(`size_${k}`).value = v;
+      document.getElementById(`sizeVal_${k}`).textContent = `${v}%`;
+    });
 
     // Sheet
     document.getElementById('selectOrientation').value = state.orientation;
@@ -1076,7 +1114,7 @@
       }
 
       // Header title
-      const titleFontSize = h * 0.06 * scaleFactor;
+      const titleFontSize = h * 0.06 * scaleFactor * sizeOf('title');
       ctx.font = `800 ${titleFontSize}px ${fontName}`;
       ctx.fillStyle = getContrastText(state.primaryColor);
       ctx.textAlign = 'left';
@@ -1169,9 +1207,9 @@
 
     const fPadX = w * 0.032;
     const fPadY = h * 0.028;
-    const rowFontSize = Math.max(4.4, Math.min(8.5, (activeFields.length <= 3 ? 6.4 : activeFields.length === 4 ? 5.6 : activeFields.length === 5 ? 4.9 : 4.35) * scaleFactor)) * (h / 100);
-    const lineH = rowFontSize * 1.48;
-    const contentBlockH = Math.min(fieldsH, activeFields.length * lineH + fPadY * 2);
+    const rowSizes = getRowSizes(activeFields).map((v) => v * (h / 100));
+    const rowsH = rowSizes.reduce((a, b) => a + b * 1.48, 0);
+    const contentBlockH = Math.min(fieldsH, rowsH + fPadY * 2);
     const cardY = fieldsY + (fieldsH - contentBlockH) / 2;
 
     if (cardAlpha > 0) {
@@ -1180,10 +1218,12 @@
       ctx.fill();
     }
 
-    const startRowY = cardY + (contentBlockH - activeFields.length * lineH) / 2;
+    let rowTop = cardY + (contentBlockH - rowsH) / 2;
     activeFields.forEach((f, idx) => {
       const rawVal = f.key === 'subject' ? subjectOverride : (state.fieldsData[f.key] || '');
-      const ry = startRowY + idx * lineH + lineH * 0.56;
+      const rowFontSize = rowSizes[idx];
+      const ry = rowTop + rowFontSize * 1.48 * 0.56;
+      rowTop += rowFontSize * 1.48;
       const labelText = `${f.label} :`;
       const availW = fieldsW - fPadX * 2;
 
@@ -1285,7 +1325,7 @@
 
     const assets = {
       bg: await loadImage(getActiveBgSrc()),
-      photo: await loadImage(state.showPhoto ? state.photoSrc : ''),
+      photo: await loadImage(state.showPhoto ? getPhotoSrc() : ''),
       crest: await loadImage(state.showCrest ? state.crestSrc : '')
     };
 
@@ -1330,7 +1370,7 @@
 
       const assets = {
         bg: await loadImage(getActiveBgSrc()),
-        photo: await loadImage(state.showPhoto ? state.photoSrc : ''),
+        photo: await loadImage(state.showPhoto ? getPhotoSrc() : ''),
         crest: await loadImage(state.showCrest ? state.crestSrc : '')
       };
       drawLabelToCanvas(ctx, 0, 0, targetW, targetH, getSubjectForIndex(0), assets);
@@ -1636,6 +1676,13 @@
       renderPreview();
     });
     bindRange('rangeFontScale', 'valFontScale', 'fontScale', (v) => `${v}%`);
+    Object.keys(createDefaultState().sizes).forEach((k) => {
+      document.getElementById(`size_${k}`).addEventListener('input', (e) => {
+        state.sizes = { ...createDefaultState().sizes, ...state.sizes, [k]: Number(e.target.value) };
+        document.getElementById(`sizeVal_${k}`).textContent = `${e.target.value}%`;
+        renderPreview();
+      });
+    });
     document.getElementById('selectLineStyle').addEventListener('change', (e) => {
       state.lineStyle = e.target.value;
       renderPreview();
@@ -1765,9 +1812,43 @@
     });
   }
 
+  // − / + buttons around every slider, and a reset for the text sizes.
+  function enhanceControls() {
+    document.querySelectorAll('input[type="range"]').forEach((input) => {
+      const row = document.createElement('div');
+      row.className = 'stepper';
+      input.before(row);
+      const button = (text, dir) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = text;
+        b.addEventListener('click', () => {
+          dir > 0 ? input.stepUp() : input.stepDown();
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        return b;
+      };
+      row.append(button('−', -1), input, button('+', 1));
+    });
+
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'btn btn-sm';
+    reset.textContent = 'අකුරු ප්‍රමාණ Reset';
+    reset.addEventListener('click', () => {
+      state.fontScale = 100;
+      state.sizes = createDefaultState().sizes;
+      syncControlsFromState();
+      renderPreview();
+    });
+    document.getElementById('size_other').closest('.field').append(reset);
+    window.addEventListener('beforeprint', renderNow);
+  }
+
   // ==================== INIT ====================
   function init() {
     populateFonts();
+    enhanceControls();
     renderColorPalettes();
     applyLanguage();
     renderFieldConfigList();
