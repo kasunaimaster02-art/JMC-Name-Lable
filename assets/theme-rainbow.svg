@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 530" width="980" height="530">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fdf2f8"/>
+      <stop offset="50%" stop-color="#fefeff"/>
+      <stop offset="100%" stop-color="#eff6ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="980" height="530" fill="url(#bg)"/>
+  <!-- Rainbow arc top-left -->
+  <g transform="translate(0 0)" fill="none" stroke-width="14" stroke-linecap="round" opacity="0.72">
+    <path d="M-20 148 A145 145 0 0 1 168 -20" stroke="#fda4af"/>
+    <path d="M-20 128 A125 125 0 0 1 148 -20" stroke="#fde68a"/>
+    <path d="M-20 108 A105 105 0 0 1 128 -20" stroke="#86efac"/>
+    <path d="M-20 88 A85 85 0 0 1 108 -20" stroke="#93c5fd"/>
+    <path d="M-20 68 A65 65 0 0 1 88 -20" stroke="#d8b4fe"/>
+  </g>
+  <!-- Fluffy clouds bottom -->
+  <g fill="#ffffff" stroke="#e2e8f0" stroke-width="2">
+    <circle cx="52" cy="488" r="36"/>
+    <circle cx="96" cy="474" r="42"/>
+    <circle cx="144" cy="492" r="34"/>
+    <circle cx="844" cy="492" r="36"/>
+    <circle cx="892" cy="472" r="44"/>
+    <circle cx="942" cy="490" r="36"/>
+  </g>
+  <rect x="0" y="488" width="980" height="42" fill="#ffffff"/>
+  <!-- Cute stars & hearts -->
+  <g>
+    <path d="M896 58 l6 15 15 6 -15 6 -6 15 -6 -15 -15 -6 15 -6 Z" fill="#fde047"/>
+    <path d="M838 92 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4 Z" fill="#f9a8d4"/>
+    <path d="M926 142 l4 9 9 4 -9 4 -4 9 -4 -9 -9 -4 9 -4 Z" fill="#93c5fd"/>
+    <path d="M84 416 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4 Z" fill="#c4b5fd"/>
+    <circle cx="164" cy="96" r="5" fill="#f472b6" opacity="0.65"/>
+    <circle cx="910" cy="402" r="6" fill="#fde047" opacity="0.8"/>
+    <circle cx="808" cy="442" r="4.5" fill="#93c5fd" opacity="0.7"/>
+    <!-- Pastel heart -->
+    <path d="M862 436 C862 426 878 424 880 436 C882 424 898 426 898 436 C898 448 880 458 880 458 C880 458 862 448 862 436 Z" fill="#f9a8d4" opacity="0.85"/>
+  </g>
+  <rect x="16" y="16" width="948" height="498" rx="22" fill="none" stroke="#f472b6" stroke-width="2.5" opacity="0.5"/>
+</svg>

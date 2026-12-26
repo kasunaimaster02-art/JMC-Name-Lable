@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 530" width="980" height="530">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff8f0"/>
+      <stop offset="50%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#fef2e2"/>
+    </linearGradient>
+    <linearGradient id="maroon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7f1d1d"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+  </defs>
+  <rect width="980" height="530" fill="url(#bg)"/>
+  <!-- Traditional Sri Lankan inspired maroon & gold border -->
+  <rect x="12" y="12" width="956" height="506" rx="16" fill="none" stroke="url(#maroon)" stroke-width="6"/>
+  <rect x="24" y="24" width="932" height="482" rx="10" fill="none" stroke="#d97706" stroke-width="2.5"/>
+  <!-- Corner lotus motifs -->
+  <g transform="translate(56 56) scale(0.7)" fill="#f59e0b" opacity="0.88">
+    <path d="M0 -34 C12 -14 12 4 0 18 C-12 4 -12 -14 0 -34 Z" fill="#991b1b"/>
+    <path d="M-24 -18 C-4 -10 2 6 -2 18 C-18 14 -28 -2 -24 -18 Z" fill="#d97706"/>
+    <path d="M24 -18 C4 -10 -2 6 2 18 C18 14 28 -2 24 -18 Z" fill="#d97706"/>
+    <circle cx="0" cy="18" r="5" fill="#fef08a"/>
+  </g>
+  <g transform="translate(924 56) scale(0.7)" opacity="0.88">
+    <path d="M0 -34 C12 -14 12 4 0 18 C-12 4 -12 -14 0 -34 Z" fill="#991b1b"/>
+    <path d="M-24 -18 C-4 -10 2 6 -2 18 C-18 14 -28 -2 -24 -18 Z" fill="#d97706"/>
+    <path d="M24 -18 C4 -10 -2 6 2 18 C18 14 28 -2 24 -18 Z" fill="#d97706"/>
+    <circle cx="0" cy="18" r="5" fill="#fef08a"/>
+  </g>
+  <g transform="translate(56 474) scale(0.7 -0.7)" opacity="0.88">
+    <path d="M0 -34 C12 -14 12 4 0 18 C-12 4 -12 -14 0 -34 Z" fill="#991b1b"/>
+    <path d="M-24 -18 C-4 -10 2 6 -2 18 C-18 14 -28 -2 -24 -18 Z" fill="#d97706"/>
+    <path d="M24 -18 C4 -10 -2 6 2 18 C18 14 28 -2 24 -18 Z" fill="#d97706"/>
+    <circle cx="0" cy="18" r="5" fill="#fef08a"/>
+  </g>
+  <g transform="translate(924 474) scale(0.7 -0.7)" opacity="0.88">
+    <path d="M0 -34 C12 -14 12 4 0 18 C-12 4 -12 -14 0 -34 Z" fill="#991b1b"/>
+    <path d="M-24 -18 C-4 -10 2 6 -2 18 C-18 14 -28 -2 -24 -18 Z" fill="#d97706"/>
+    <path d="M24 -18 C4 -10 -2 6 2 18 C18 14 28 -2 24 -18 Z" fill="#d97706"/>
+    <circle cx="0" cy="18" r="5" fill="#fef08a"/>
+  </g>
+  <!-- Top & bottom diamond filigree -->
+  <g fill="#d97706">
+    <polygon points="490,14 504,24 490,34 476,24"/>
+    <polygon points="490,496 504,506 490,516 476,506"/>
+  </g>
+</svg>

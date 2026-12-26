@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 530" width="980" height="530">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e0f7fa"/>
+      <stop offset="55%" stop-color="#f5fdff"/>
+      <stop offset="100%" stop-color="#ccfbf1"/>
+    </linearGradient>
+  </defs>
+  <rect width="980" height="530" fill="url(#bg)"/>
+  <!-- Soft waves top and bottom -->
+  <path d="M0 0 H980 V38 Q860 66 735 36 T490 38 T245 36 T0 42 Z" fill="#0ea5e9" opacity="0.22"/>
+  <path d="M0 472 Q125 446 250 472 T500 472 T750 472 T980 468 V530 H0 Z" fill="#0284c7" opacity="0.16"/>
+  <path d="M0 492 Q150 472 300 494 T600 492 T900 494 T980 488 V530 H0 Z" fill="#0d9488" opacity="0.22"/>
+  <!-- Cute whale bottom-right -->
+  <g transform="translate(882 444)">
+    <path d="M-56 4 C-56 -30 -24 -44 10 -40 C38 -36 52 -16 54 4 C54 18 42 26 16 26 L-36 26 C-50 26 -56 18 -56 4 Z" fill="#0284c7"/>
+    <path d="M-40 12 Q-8 28 32 16 L18 26 L-34 26 Z" fill="#bae6fd"/>
+    <path d="M52 2 L76 -16 C70 0 70 10 78 20 L52 10 Z" fill="#0369a1"/>
+    <circle cx="-26" cy="-4" r="4.5" fill="#0f172a"/>
+    <circle cx="-27.5" cy="-5.5" r="1.6" fill="#ffffff"/>
+    <circle cx="-18" cy="4" r="4" fill="#f9a8d4" opacity="0.7"/>
+    <!-- Water spout -->
+    <path d="M-8 -42 Q-14 -64 -26 -62 M-8 -42 Q-2 -66 10 -64" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <!-- Coral left corner -->
+  <g transform="translate(36 510)" fill="#fb7185" opacity="0.8">
+    <path d="M0 0 C-2 -34 -18 -46 -14 -68 C-8 -62 0 -46 4 -28 C6 -50 18 -64 26 -72 C26 -50 16 -32 14 0 Z"/>
+    <path d="M26 0 C28 -26 42 -36 46 -52 C48 -36 38 -20 38 0 Z" fill="#f59e0b" opacity="0.85"/>
+  </g>
+  <!-- Little fish top-right -->
+  <g transform="translate(894 94)">
+    <ellipse cx="0" cy="0" rx="26" ry="15" fill="#fb923c"/>
+    <path d="M22 0 L40 -14 L40 14 Z" fill="#f97316"/>
+    <path d="M-4 -14 Q0 0 -4 14" fill="none" stroke="#fff7ed" stroke-width="4.5"/>
+    <circle cx="-13" cy="-3" r="3" fill="#0f172a"/>
+  </g>
+  <!-- Bubbles -->
+  <g fill="none" stroke="#0284c7" stroke-width="2.5" opacity="0.45">
+    <circle cx="64" cy="96" r="14"/>
+    <circle cx="92" cy="64" r="8"/>
+    <circle cx="48" cy="144" r="7"/>
+    <circle cx="836" cy="70" r="9"/>
+    <circle cx="868" cy="368" r="10"/>
+    <circle cx="924" cy="336" r="6"/>
+    <circle cx="116" cy="436" r="11"/>
+    <circle cx="144" cy="408" r="6"/>
+  </g>
+</svg>

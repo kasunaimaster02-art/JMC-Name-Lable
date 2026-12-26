@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dbeafe"/>
+      <stop offset="100%" stop-color="#bfdbfe"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" fill="url(#bg)"/>
+  <circle cx="195" cy="48" r="24" fill="#fef08a" opacity="0.65"/>
+  <!-- Cute smiling student illustration -->
+  <path d="M40 240 C42 178 78 156 120 156 C162 156 198 178 200 240 Z" fill="#ffffff"/>
+  <path d="M98 158 L120 198 L142 158 Z" fill="#dbeafe"/>
+  <polygon points="120,174 112,202 120,236 128,202" fill="#1d4ed8"/>
+  <rect x="108" y="138" width="24" height="26" rx="10" fill="#f1c29b"/>
+  <!-- Head & hair -->
+  <circle cx="120" cy="100" r="46" fill="#f4c7a1"/>
+  <path d="M72 96 C70 52 104 42 132 46 C158 50 172 72 168 98 C156 76 138 66 116 68 C94 70 80 82 72 96 Z" fill="#1f2937"/>
+  <!-- Ears -->
+  <circle cx="74" cy="104" r="9" fill="#f1c29b"/>
+  <circle cx="166" cy="104" r="9" fill="#f1c29b"/>
+  <!-- Face -->
+  <circle cx="104" cy="102" r="4.5" fill="#1f2937"/>
+  <circle cx="136" cy="102" r="4.5" fill="#1f2937"/>
+  <circle cx="105.5" cy="100.5" r="1.5" fill="#ffffff"/>
+  <circle cx="137.5" cy="100.5" r="1.5" fill="#ffffff"/>
+  <ellipse cx="92" cy="114" rx="7" ry="4" fill="#fca5a5" opacity="0.55"/>
+  <ellipse cx="148" cy="114" rx="7" ry="4" fill="#fca5a5" opacity="0.55"/>
+  <path d="M108 122 Q120 132 132 122" fill="none" stroke="#9a3412" stroke-width="3.5" stroke-linecap="round"/>
+</svg>

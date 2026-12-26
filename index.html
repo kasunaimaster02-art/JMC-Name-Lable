@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JMC Book Label Studio — පොත් ලේබල් සාදන්නා</title>
+  <meta name="description" content="Customizable Sri Lankan school book label maker with Sinhala & English support, student photo upload, ready-made themes, multi-subject A4 sheet layout, high-resolution PNG/PDF export, and direct printing." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Cpath d='M18 46a5 5 0 0 1 5-5h23V16H23a5 5 0 0 0-5 5v25z' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M25 25h14M25 32h10' stroke='%23fbbf24' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Abhaya+Libre:wght@500;700;800&family=Fredoka:wght@500;600;700&family=Gemunu+Libre:wght@500;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <style id="dynamicPageRule">@page { size: A4 portrait; margin: 0; }</style>
+</head>
+<body>
+  <!-- ==================== TOP STUDIO BAR ==================== -->
+  <header class="topbar no-print">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          <line x1="9" y1="8" x2="16" y2="8"></line>
+          <line x1="9" y1="12" x2="14" y2="12"></line>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1 id="appTitle">JMC Book Label Studio</h1>
+        <span id="appSubtitle">පොත් ලේබල් &amp; නේම් ටැග් සාදන්නා</span>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="segmented" role="group" aria-label="Language">
+        <button type="button" id="langSiBtn" class="active">සිංහල</button>
+        <button type="button" id="langEnBtn">English</button>
+      </div>
+      <div class="segmented" role="group" aria-label="Preview mode">
+        <button type="button" id="viewSheetBtn" class="active" data-i18n="viewSheet">A4 කොළය</button>
+        <button type="button" id="viewSingleBtn" data-i18n="viewSingle">තනි ලේබලය</button>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" class="btn" id="btnExportPng" title="Download A4 Sheet PNG">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+        <span data-i18n="btnPng">PNG</span>
+      </button>
+      <button type="button" class="btn btn-accent" id="btnExportPdf" title="Download Print-Ready A4 PDF">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span data-i18n="btnPdf">PDF</span>
+      </button>
+      <button type="button" class="btn btn-primary" id="btnPrint">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 6 2 18 2 18 9"></polyline>
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+          <rect x="6" y="14" width="12" height="8"></rect>
+        </svg>
+        <span data-i18n="btnPrint">Print A4</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="workspace">
+    <!-- LEFT INSPECTOR SIDEBAR -->
+    <aside class="sidebar no-print">
+      <nav class="tab-nav" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="details" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+          </svg>
+          <span data-i18n="tabDetails">විස්තර</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="images" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          <span data-i18n="tabImages">පින්තූර</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="design" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="13.5" cy="6.5" r=".5"></circle>
+            <circle cx="17.5" cy="10.5" r=".5"></circle>
+            <circle cx="8.5" cy="7.5" r=".5"></circle>
+            <circle cx="6.5" cy="12.5" r=".5"></circle>
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
+          </svg>
+          <span data-i18n="tabDesign">විලාසය</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="sheet" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+          <span data-i18n="tabSheet">මුද්‍රණය</span>
+        </button>
+      </nav>
+
+      <div class="tab-scroll">
+        <!-- TAB 1: DETAILS -->
+        <section class="tab-panel active" id="panel-details">
+          <div class="section-card">
+            <h2 class="section-title" data-i18n="secHeader">ලේබල් ශීර්ෂය</h2>
+            <div class="field-grid">
+              <div class="field full">
+                <label for="inputHeaderTitle" data-i18n="lblHeaderTitle">මාතෘකාව / පාසල් නම</label>
+                <input type="text" id="inputHeaderTitle" />
+              </div>
+              <div class="field">
+                <label for="inputYearBadge" data-i18n="lblYearBadge">වර්ෂය / ලාංඡනය</label>
+                <input type="text" id="inputYearBadge" />
+              </div>
+              <div class="field">
+                <label for="toggleShowHeader" data-i18n="lblShowHeader">ශීර්ෂය පෙන්වන්න</label>
+                <label class="toggle-row" style="padding:7px 10px;background:#fff;border:1px solid var(--border-strong);border-radius:8px;">
+                  <span data-i18n="optShow">පෙන්වන්න</span>
+                  <input type="checkbox" id="toggleShowHeader" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <h2 class="section-title" data-i18n="secStudent">ශිෂ්‍ය තොරතුරු</h2>
+            <div class="field-grid">
+              <div class="field full">
+                <label for="inputName" data-i18n="fldName">නම</label>
+                <input type="text" id="inputName" />
+              </div>
+              <div class="field full">
+                <label for="inputSchool" data-i18n="fldSchool">පාසල</label>
+                <input type="text" id="inputSchool" />
+              </div>
+              <div class="field">
+                <label for="inputGrade" data-i18n="fldGrade">ශ්‍රේණිය / පන්තිය</label>
+                <input type="text" id="inputGrade" />
+              </div>
+              <div class="field">
+                <label for="inputYear" data-i18n="fldYear">වර්ෂය</label>
+                <input type="text" id="inputYear" />
+              </div>
+              <div class="field full">
+                <label for="inputSubject" data-i18n="fldSubject">විෂය</label>
+                <input type="text" id="inputSubject" />
+              </div>
+              <div class="field">
+                <label for="inputRoll" data-i18n="fldRoll">ඇතුළත් අංකය</label>
+                <input type="text" id="inputRoll" />
+              </div>
+              <div class="field">
+                <label for="inputPhone" data-i18n="fldPhone">දුරකථන</label>
+                <input type="text" id="inputPhone" />
+              </div>
+              <div class="field full">
+                <label for="inputTeacher" data-i18n="fldTeacher">ගුරුතුමා / ගුරුතුමිය</label>
+                <input type="text" id="inputTeacher" />
+              </div>
+            </div>
+            <label class="toggle-row">
+              <span data-i18n="lblBlankLines">හිස් තැන් වල ලියන්න ඉරි තබන්න</span>
+              <input type="checkbox" id="toggleShowEmptyFields" />
+            </label>
+          </div>
+
+          <div class="section-card">
+            <h2 class="section-title">
+              <span data-i18n="secBatchSubjects">විවිධ විෂයන් ලේබල්</span>
+            </h2>
+            <label class="toggle-row">
+              <span data-i18n="lblBatchMode">එක A4 කොළයට විෂයන් වෙනස් කරන්න</span>
+              <input type="checkbox" id="toggleBatchSubjects" />
+            </label>
+            <div id="batchSubjectsBox" style="display:none;flex-direction:column;gap:8px;">
+              <p class="hint-text" data-i18n="hintBatchSubjects">පේළියකට එක විෂය බැගින් ලියන්න. හිස් පේළි හෝ අවසන් ලේබල නැවත පුරවයි.</p>
+              <div class="chip-bar">
+                <button type="button" class="btn btn-sm" id="btnFillSubjectsSi">සිංහල විෂයන්</button>
+                <button type="button" class="btn btn-sm" id="btnFillSubjectsEn">English Subjects</button>
+                <button type="button" class="btn btn-sm" id="btnClearSubjects" data-i18n="btnClear">හිස් කරන්න</button>
+              </div>
+              <div class="field">
+                <textarea id="inputBatchSubjects" placeholder="Mathematics&#10;Science&#10;English"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <h2 class="section-title">
+              <span data-i18n="secFieldConfig">පෙන්වන තොරතුරු හා නම්</span>
+              <button type="button" class="btn btn-sm" id="btnResetFieldLabels" data-i18n="btnAutoLang">ස්වයංක්‍රීය</button>
+            </h2>
+            <div class="field-config-list" id="fieldConfigList"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: IMAGES -->
+        <section class="tab-panel" id="panel-images">
+          <div class="section-card">
+            <h2 class="section-title" data-i18n="secStudentPhoto">ශිෂ්‍ය ඡායාරූපය</h2>
+            <label class="toggle-row">
+              <span data-i18n="lblShowPhoto">පින්තූරය පෙන්වන්න</span>
+              <input type="checkbox" id="toggleShowPhoto" />
+            </label>
+            <div class="dropzone" id="photoDropzone">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <strong data-i18n="dropPhotoTitle">ඡායාරූපය මෙතැනට දමන්න හෝ තෝරන්න</strong>
+              <small>JPG, PNG, WebP, SVG</small>
+              <input type="file" id="inputPhotoFile" accept="image/*" />
+            </div>
+            <div class="image-preview-strip" id="photoStrip">
+              <img id="photoThumb" src="assets/sample-student.svg" alt="Student photo preview" />
+              <div class="meta">
+                <strong id="photoName">Sample Student</strong>
+                <span data-i18n="lblActiveImg">සක්‍රිය පින්තූරය</span>
+              </div>
+              <button type="button" class="btn btn-sm" id="btnSamplePhoto" data-i18n="btnSample">නියැදි</button>
+              <button type="button" class="btn btn-sm btn-danger" id="btnRemovePhoto" data-i18n="btnRemove">ඉවත්</button>
+            </div>
+            <div class="field-grid">
+              <div class="field full">
+                <label for="selectPhotoShape" data-i18n="lblPhotoShape">රාමුවේ හැඩය</label>
+                <select id="selectPhotoShape">
+                  <option value="circle" data-i18n="shapeCircle">රවුම් (Circle)</option>
+                  <option value="rounded" data-i18n="shapeRounded">වටකුරු කොටු (Rounded)</option>
+                  <option value="oval" data-i18n="shapeOval">ඕවලාකාර (Oval)</option>
+                  <option value="arch" data-i18n="shapeArch">ආරුක්කු (Arch)</option>
+                  <option value="square" data-i18n="shapeSquare">චතුරස්‍ර (Square)</option>
+                </select>
+              </div>
+              <div class="field full">
+                <label><span data-i18n="lblPhotoSize">රාමුවේ ප්‍රමාණය</span> <span class="field-value-badge" id="valPhotoSize">56%</span></label>
+                <input type="range" id="rangePhotoSize" min="36" max="82" step="1" />
+              </div>
+              <div class="field full">
+                <label><span data-i18n="lblPhotoZoom">ඡායාරූප Zoom</span> <span class="field-value-badge" id="valPhotoZoom">100%</span></label>
+                <input type="range" id="rangePhotoZoom" min="100" max="260" step="2" />
+              </div>
+              <div class="field">
+                <label><span data-i18n="lblPhotoX">වම / දකුණ</span> <span class="field-value-badge" id="valPhotoX">0</span></label>
+                <input type="range" id="rangePhotoX" min="-50" max="50" step="1" />
+              </div>
+              <div class="field">
+                <label><span data-i18n="lblPhotoY">ඉහළ / පහළ</span> <span class="field-value-badge" id="valPhotoY">0</span></label>
+                <input type="range" id="rangePhotoY" min="-50" max="50" step="1" />
+              </div>
+              <div class="field">
+                <label for="inputPhotoBorderColor" data-i18n="lblBorderColor">මායිම් වර්ණය</label>
+                <input type="color" id="inputPhotoBorderColor" style="width:100%;" />
+              </div>
+              <div class="field">
+                <label><span data-i18n="lblBorderWidth">මායිම් ඝනකම</span> <span class="field-value-badge" id="valPhotoBorderW">3</span></label>
+                <input type="range" id="rangePhotoBorderW" min="0" max="8" step="1" />
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <h2 class="section-title" data-i18n="secCrest">පාසල් ලාංඡනය / Sticker</h2>
+            <label class="toggle-row">
+              <span data-i18n="lblShowCrest">ලාංඡනය පෙන්වන්න</span>
+              <input type="checkbox" id="toggleShowCrest" />
+            </label>
+            <div class="dropzone" id="crestDropzone">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+              <strong data-i18n="dropCrestTitle">ලෝගෝ / Crest Upload කරන්න</strong>
+              <small>PNG Transparent recommended</small>
+              <input type="file" id="inputCrestFile" accept="image/*" />
+            </div>
+            <div class="image-preview-strip">
+              <img id="crestThumb" src="assets/sample-crest.svg" alt="School crest preview" style="object-fit:contain;background:#fff;" />
+              <div class="meta">
+                <strong id="crestName">Sample Crest</strong>
+              </div>
+              <button type="button" class="btn btn-sm" id="btnSampleCrest" data-i18n="btnSample">නියැදි</button>
+              <button type="button" class="btn btn-sm btn-danger" id="btnRemoveCrest" data-i18n="btnRemove">ඉවත්</button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <h2 class="section-title" data-i18n="secCustomBg">අභිරුචි පසුබිම් පින්තූරය</h2>
+            <div class="dropzone" id="bgDropzone">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <path d="M3 16l5-5 4 4 5-5 4 4"></path>
+              </svg>
+              <strong data-i18n="dropBgTitle">ඔබේ කාටූන් / පසුබිම් පින්තූරය Upload කරන්න</strong>
+              <small>JPG, PNG, WebP, SVG</small>
+              <input type="file" id="inputBgFile" accept="image/*" />
+            </div>
+            <div class="image-preview-strip" id="bgStrip" style="display:none;">
+              <img id="bgThumb" alt="Background preview" />
+              <div class="meta">
+                <strong id="bgName">Custom Background</strong>
+              </div>
+              <button type="button" class="btn btn-sm btn-danger" id="btnRemoveBg" data-i18n="btnRemove">ඉවත්</button>
+            </div>
+            <div class="field-grid">
+              <div class="field full">
+                <label><span data-i18n="lblBgOverlay">පසුබිම් සුදු ආවරණය (Opacity)</span> <span class="field-value-badge" id="valBgTint">0%</span></label>
+                <input type="range" id="rangeBgTint" min="0" max="85" step="2" />
+              </div>
+              <div class="field full">
+                <label><span data-i18n="lblCardOpacity">අකුරු පෙට්ටියේ පසුබිම</span> <span class="field-value-badge" id="valCardOpacity">74%</span></label>
+                <input type="range" id="rangeCardOpacity" min="0" max="100" step="2" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: DESIGN -->
+        <section class="tab-panel" id="panel-design">
+          <div class="section-card">
+            <h2 class="section-title" data-i18n="secThemes">සූදානම් තේමාවන් (Themes)</h2>
+            <div class="theme-grid" id="themeGrid"></div>
+          </div>
+
+          <div class="section-card">
+            <h2 class="section-title" data-i18n="secLayout">ලේබල් සැකැස්ම (Layout)</h2>
+            <div class="layout-grid" id="layoutGrid">
+              <button type="button" class="layout-opt active" data-layout="left" data-i18n="layLeft">පින්තූරය වම</button>
+              <button type="button" class="layout-opt" data-layout="right" data-i18n="layRight">පින්තූරය දකුණ</button>
+              <button type="button" class="layout-opt" data-layout="top" data-i18n="layTop">පින්තූරය උඩ</button>
+              <button type="button" class="layout-opt" data-layout="card" data-i18n="layCard">මැද කාඩ් (No Photo)</button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <h2 class="section-title" data-i18n="secColors">වර්ණ (Colors)</h2>
+            <div class="palette-row" id="paletteRow"></div>
+            <div class="color-row">
+              <span data-i18n="clrPrimary">ප්‍රධාන වර්ණය (Banner)</span>
+              <input type="color" id="inputPrimaryColor" />
+            </div>
+            <div class="color-row">
+              <span data-i18n="clrAccent">විශේෂ වර්ණය (Year Pill)</span>
+              <input type="color" id="inputAccentColor" />
+            </div>
+            <div class="color-row">
+              <span data-i18n="clrText">අකුරු වර්ණය</span>
+              <input type="color" id="inputTextColor" />
+            </div>
+            <div class="color-row">
+              <span data-i18n="clrCardBg">පෙළ පසුබිම් වර්ණය</span>
+              <input type="color" id="inputCardBg" />
+            </div>
+            <div class="color-row">
+              <span data-i18n="clrBorder">ලේබල් මායිම් වර්ණය</span>
+              <input type="color" id="inputBorderColor" />
+            </div>
+          </div>
+
+          <div class="section-card">
+            <h2 class="section-title" data-i18n="secTypography">අකුරු සහ මායිම්</h2>
+            <div class="field-grid">
+              <div class="field full">
+                <label for="selectFont" data-i18n="lblFont">අකුරු වර්ගය (Font)</label>
+                <select id="selectFont"></select>
+              </div>
+              <div class="field full">
+                <label><span data-i18n="lblFontScale">අකුරු ප්‍රමාණය</span> <span class="field-value-badge" id="valFontScale">100%</span></label>
+                <input type="range" id="rangeFontScale" min="75" max="135" step="2" />
+              </div>
+              <div class="field">
+                <label for="selectLineStyle" data-i18n="lblLineStyle">ඉරි විලාසය</label>
+                <select id="selectLineStyle">
+                  <option value="dotted" data-i18n="lineDotted">තිත් ඉරි</option>
+                  <option value="solid" data-i18n="lineSolid">තනි ඉරි</option>
+                  <option value="none" data-i18n="lineNone">ඉරි නැත</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="selectAlign" data-i18n="lblAlign">පෙළ පිහිටුම</label>
+                <select id="selectAlign">
+                  <option value="left" data-i18n="alignLeft">වම්පස</option>
+                  <option value="center" data-i18n="alignCenter">මැද</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="selectBorderStyle" data-i18n="lblBorderStyle">මායිම් විලාසය</label>
+                <select id="selectBorderStyle">
+                  <option value="solid" data-i18n="bdrSolid">තනි රේඛා</option>
+                  <option value="dashed" data-i18n="bdrDashed">කඩ ඉරි</option>
+                  <option value="double" data-i18n="bdrDouble">ද්විත්ව රේඛා</option>
+                  <option value="none" data-i18n="bdrNone">නැත</option>
+                </select>
+              </div>
+              <div class="field">
+                <label><span data-i18n="lblBorderThick">ඝනකම</span> <span class="field-value-badge" id="valBorderWidth">2</span></label>
+                <input type="range" id="rangeBorderWidth" min="0" max="6" step="0.5" />
+              </div>
+              <div class="field full">
+                <label><span data-i18n="lblRadius">කොන් වටකුරු බව (Radius)</span> <span class="field-value-badge" id="valRadius">10px</span></label>
+                <input type="range" id="rangeRadius" min="0" max="26" step="1" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: SHEET & SAVE -->
+        <section class="tab-panel" id="panel-sheet">
+          <div class="section-card">
+            <h2 class="section-title" data-i18n="secGrid">A4 කොළයේ සැකැස්ම</h2>
+            <div class="field-grid">
+              <div class="field full">
+                <label for="selectOrientation" data-i18n="lblOrientation">කොළයේ දිශාව</label>
+                <select id="selectOrientation">
+                  <option value="portrait" data-i18n="oriPortrait">Portrait (සිරස් 210 × 297 mm)</option>
+                  <option value="landscape" data-i18n="oriLandscape">Landscape (තිරස් 297 × 210 mm)</option>
+                </select>
+              </div>
+              <div class="field full">
+                <label for="selectGridPreset" data-i18n="lblGridPreset">ලේබල් ගණන (A4 එකකට)</label>
+                <select id="selectGridPreset"></select>
+              </div>
+              <div class="field">
+                <label for="inputCols" data-i18n="lblCols">තීරු (Columns)</label>
+                <input type="number" id="inputCols" min="1" max="5" step="1" />
+              </div>
+              <div class="field">
+                <label for="inputRows" data-i18n="lblRows">පේළි (Rows)</label>
+                <input type="number" id="inputRows" min="1" max="8" step="1" />
+              </div>
+              <div class="field">
+                <label for="inputMargin" data-i18n="lblMargin">පිටුවේ මායිම (mm)</label>
+                <input type="number" id="inputMargin" min="0" max="25" step="0.5" />
+              </div>
+              <div class="field">
+                <label for="inputGap" data-i18n="lblGap">ලේබල් අතර පරතරය (mm)</label>
+                <input type="number" id="inputGap" min="0" max="15" step="0.5" />
+              </div>
+            </div>
+            <div class="size-readout">
+              <span data-i18n="lblSingleSize">එක ලේබලයක ප්‍රමාණය</span>
+              <span id="labelSizeReadout">97.2 × 54.2 mm</span>
+            </div>
+            <label class="toggle-row">
+              <span data-i18n="lblCutMarks">කැපුම් ඉරි (Cut Marks) පෙන්වන්න</span>
+              <input type="checkbox" id="toggleCutMarks" />
+            </label>
+            <button type="button" class="btn" id="btnExportSinglePng">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span data-i18n="btnSinglePng">තනි ලේබලය PNG ලෙස බාගන්න</span>
+            </button>
+          </div>
+
+          <div class="section-card">
+            <h2 class="section-title" data-i18n="secSaved">සුරැකි නිර්මාණ (Saved Presets)</h2>
+            <div class="field-grid">
+              <div class="field full">
+                <input type="text" id="inputPresetName" placeholder="නමක් දෙන්න (උදා: කවිඳු - 5A)" />
+              </div>
+            </div>
+            <div class="chip-bar">
+              <button type="button" class="btn btn-primary btn-sm" id="btnSavePreset" data-i18n="btnSavePreset">නිර්මාණය සුරකින්න</button>
+              <button type="button" class="btn btn-sm" id="btnExportJson" data-i18n="btnExportJson">JSON Backup</button>
+              <label class="btn btn-sm" style="cursor:pointer;">
+                <span data-i18n="btnImportJson">Import</span>
+                <input type="file" id="inputImportJson" accept="application/json" style="display:none;" />
+              </label>
+            </div>
+            <div class="preset-list" id="presetList"></div>
+          </div>
+
+          <div class="section-card">
+            <h2 class="section-title" data-i18n="secReset">සැකසුම් නැවත සකසන්න</h2>
+            <button type="button" class="btn btn-danger btn-sm" id="btnResetAll" data-i18n="btnResetAll">මුල් තත්ත්වයට පත් කරන්න</button>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- RIGHT LIVE PREVIEW STAGE -->
+    <section class="stage">
+      <div class="stage-toolbar no-print">
+        <div class="stage-toolbar-group">
+          <strong id="stageMetaLabel">A4 Portrait · 10 Labels (97.2 × 54.2 mm)</strong>
+        </div>
+        <div class="stage-toolbar-group">
+          <button type="button" class="btn btn-sm" id="btnZoomOut" aria-label="Zoom out">−</button>
+          <span class="stage-zoom-val" id="zoomVal">72%</span>
+          <button type="button" class="btn btn-sm" id="btnZoomIn" aria-label="Zoom in">+</button>
+          <button type="button" class="btn btn-sm" id="btnZoomFit" data-i18n="btnFit">Fit</button>
+        </div>
+      </div>
+
+      <div class="stage-scroll" id="stageScroll">
+        <div class="stage-scale-box" id="stageScaleBox">
+          <!-- SINGLE LABEL PREVIEW -->
+          <div class="single-stage-wrap" id="singlePreviewWrap" style="display:none;">
+            <div class="single-label-holder">
+              <div id="singleLabelMount" style="width: 580px; height: 320px;"></div>
+            </div>
+            <p class="hint-text" id="singlePreviewHint">300 DPI Print &amp; Export Ready — Exact Ratio Preview</p>
+          </div>
+
+          <!-- FULL A4 SHEET PREVIEW (ALSO PRINTED DIRECTLY) -->
+          <div id="printSheetContainer">
+            <div class="a4-sheet" id="a4Sheet"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- jsPDF for direct client-side print-ready PDF export (falls back cleanly to browser print) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="assets-bundle.js"></script>
+  <script src="templates.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

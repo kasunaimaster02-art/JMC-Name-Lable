@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 530" width="980" height="530">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fffbeb"/>
+      <stop offset="50%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#fef2f2"/>
+    </linearGradient>
+  </defs>
+  <rect width="980" height="530" fill="url(#bg)"/>
+  <!-- Paint splashes -->
+  <circle cx="58" cy="68" r="56" fill="#fb7185" opacity="0.22"/>
+  <circle cx="118" cy="36" r="24" fill="#fbbf24" opacity="0.32"/>
+  <circle cx="928" cy="456" r="68" fill="#38bdf8" opacity="0.22"/>
+  <circle cx="868" cy="488" r="28" fill="#4ade80" opacity="0.32"/>
+  <circle cx="926" cy="78" r="44" fill="#a78bfa" opacity="0.18"/>
+  <!-- Cute pencil top-right -->
+  <g transform="translate(894 88) rotate(-36)">
+    <rect x="-42" y="-10" width="70" height="20" rx="2" fill="#facc15" stroke="#78350f" stroke-width="2.5"/>
+    <rect x="28" y="-10" width="14" height="20" fill="#fb7185" stroke="#78350f" stroke-width="2.5"/>
+    <rect x="20" y="-10" width="8" height="20" fill="#cbd5e1" stroke="#78350f" stroke-width="2.5"/>
+    <polygon points="-42,-10 -66,0 -42,10" fill="#fde68a" stroke="#78350f" stroke-width="2.5"/>
+    <polygon points="-58,-3.5 -66,0 -58,3.5" fill="#1e293b"/>
+  </g>
+  <!-- Cute dotted frame -->
+  <rect x="18" y="18" width="944" height="494" rx="24" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="14 10" opacity="0.72"/>
+  <!-- Little paint dots bottom-left -->
+  <g>
+    <circle cx="54" cy="472" r="10" fill="#fb7185" opacity="0.75"/>
+    <circle cx="82" cy="486" r="8" fill="#fbbf24" opacity="0.8"/>
+    <circle cx="108" cy="470" r="9" fill="#34d399" opacity="0.75"/>
+    <circle cx="136" cy="484" r="7" fill="#60a5fa" opacity="0.8"/>
+  </g>
+</svg>
