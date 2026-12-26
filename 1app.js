@@ -1,0 +1,1907 @@
+/* =====================================================================
+   JMC Book Label Studio — Interactive Editor & 300-DPI Export Engine
+   ===================================================================== */
+
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'jmc_book_label_state_v1';
+  const PRESETS_KEY = 'jmc_book_label_presets_v1';
+  const CURRENT_YEAR = String(new Date().getFullYear());
+
+  // ==================== BILINGUAL UI DICTIONARY ====================
+  const I18N = {
+    si: {
+      viewSheet: 'A4 කොළය',
+      viewSingle: 'තනි ලේබලය',
+      btnPng: 'PNG',
+      btnPdf: 'PDF',
+      btnPrint: 'Print A4',
+      tabDetails: 'විස්තර',
+      tabImages: 'පින්තූර',
+      tabDesign: 'විලාසය',
+      tabSheet: 'මුද්‍රණය',
+      secHeader: 'ලේබල් ශීර්ෂය',
+      lblHeaderTitle: 'මාතෘකාව / පාසල් නම',
+      lblYearBadge: 'වර්ෂය / ලාංඡනය',
+      lblShowHeader: 'ශීර්ෂය පෙන්වන්න',
+      optShow: 'පෙන්වන්න',
+      secStudent: 'ශිෂ්‍ය තොරතුරු',
+      fldName: 'නම',
+      fldSchool: 'පාසල',
+      fldGrade: 'ශ්‍රේණිය / පන්තිය',
+      fldYear: 'වර්ෂය',
+      fldSubject: 'විෂය',
+      fldRoll: 'ඇතුළත් අංකය',
+      fldPhone: 'දුරකථන',
+      fldTeacher: 'ගුරුතුමා / ගුරුතුමිය',
+      lblBlankLines: 'හිස් තැන් වල ලියන්න ඉරි තබන්න',
+      secBatchSubjects: 'විවිධ විෂයන් ලේබල්',
+      lblBatchMode: 'එක A4 කොළයට විෂයන් වෙනස් කරන්න',
+      hintBatchSubjects: 'පේළියකට එක විෂය බැගින් ලියන්න. පේළි ගණන අඩු නම් නැවත පුරවයි.',
+      btnClear: 'හිස් කරන්න',
+      secFieldConfig: 'පෙන්වන තොරතුරු හා නම්',
+      btnAutoLang: 'ස්වයංක්‍රීය',
+      secStudentPhoto: 'ශිෂ්‍ය ඡායාරූපය',
+      lblShowPhoto: 'පින්තූරය පෙන්වන්න',
+      dropPhotoTitle: 'ඡායාරූපය මෙතැනට දමන්න හෝ තෝරන්න',
+      lblActiveImg: 'සක්‍රිය පින්තූරය',
+      btnSample: 'නියැදි',
+      btnRemove: 'ඉවත්',
+      lblPhotoShape: 'රාමුවේ හැඩය',
+      shapeCircle: 'රවුම් (Circle)',
+      shapeRounded: 'වටකුරු කොටු (Rounded)',
+      shapeOval: 'ඕවලාකාර (Oval)',
+      shapeArch: 'ආරුක්කු (Arch)',
+      shapeSquare: 'චතුරස්‍ර (Square)',
+      lblPhotoSize: 'රාමුවේ ප්‍රමාණය',
+      lblPhotoZoom: 'ඡායාරූප Zoom',
+      lblPhotoX: 'වම / දකුණ',
+      lblPhotoY: 'ඉහළ / පහළ',
+      lblBorderColor: 'මායිම් වර්ණය',
+      lblBorderWidth: 'මායිම් ඝනකම',
+      secCrest: 'පාසල් ලාංඡනය / Sticker',
+      lblShowCrest: 'ලාංඡනය පෙන්වන්න',
+      dropCrestTitle: 'ලෝගෝ / Crest Upload කරන්න',
+      secCustomBg: 'අභිරුචි පසුබිම් පින්තූරය',
+      dropBgTitle: 'ඔබේ කාටූන් / පසුබිම් පින්තූරය Upload කරන්න',
+      lblBgOverlay: 'පසුබිම් සුදු ආවරණය',
+      lblCardOpacity: 'අකුරු පෙට්ටියේ පසුබිම',
+      secThemes: 'සූදානම් තේමාවන් (Themes)',
+      secLayout: 'ලේබල් සැකැස්ම (Layout)',
+      layLeft: 'පින්තූරය වම',
+      layRight: 'පින්තූරය දකුණ',
+      layTop: 'පින්තූරය උඩ',
+      layCard: 'මැද කාඩ් (No Photo)',
+      secColors: 'වර්ණ (Colors)',
+      clrPrimary: 'ප්‍රධාන වර්ණය (Banner)',
+      clrAccent: 'විශේෂ වර්ණය (Year Pill)',
+      clrText: 'අකුරු වර්ණය',
+      clrCardBg: 'පෙළ පසුබිම් වර්ණය',
+      clrBorder: 'ලේබල් මායිම් වර්ණය',
+      secTypography: 'අකුරු සහ මායිම්',
+      lblFont: 'අකුරු වර්ගය (Font)',
+      lblFontScale: 'අකුරු ප්‍රමාණය',
+      lblLineStyle: 'ඉරි විලාසය',
+      lineDotted: 'තිත් ඉරි',
+      lineSolid: 'තනි ඉරි',
+      lineNone: 'ඉරි නැත',
+      lblAlign: 'පෙළ පිහිටුම',
+      alignLeft: 'වම්පස',
+      alignCenter: 'මැද',
+      lblBorderStyle: 'මායිම් විලාසය',
+      bdrSolid: 'තනි රේඛා',
+      bdrDashed: 'කඩ ඉරි',
+      bdrDouble: 'ද්විත්ව රේඛා',
+      bdrNone: 'නැත',
+      lblBorderThick: 'ඝනකම',
+      lblRadius: 'කොන් වටකුරු බව (Radius)',
+      secGrid: 'A4 කොළයේ සැකැස්ම',
+      lblOrientation: 'කොළයේ දිශාව',
+      oriPortrait: 'Portrait (සිරස් 210 × 297 mm)',
+      oriLandscape: 'Landscape (තිරස් 297 × 210 mm)',
+      lblGridPreset: 'ලේබල් ගණන (A4 එකකට)',
+      lblCols: 'තීරු (Columns)',
+      lblRows: 'පේළි (Rows)',
+      lblMargin: 'පිටුවේ මායිම (mm)',
+      lblGap: 'ලේබල් අතර පරතරය (mm)',
+      lblSingleSize: 'එක ලේබලයක ප්‍රමාණය',
+      lblCutMarks: 'කැපුම් ඉරි (Cut Marks) පෙන්වන්න',
+      btnSinglePng: 'තනි ලේබලය PNG ලෙස බාගන්න',
+      secSaved: 'සුරැකි නිර්මාණ (Saved Presets)',
+      btnSavePreset: 'නිර්මාණය සුරකින්න',
+      btnExportJson: 'JSON Backup',
+      btnImportJson: 'Import',
+      secReset: 'සැකසුම් නැවත සකසන්න',
+      btnResetAll: 'මුල් තත්ත්වයට පත් කරන්න',
+      btnFit: 'Fit',
+      toastSaved: 'නිර්මාණය සුරකින ලදී!',
+      toastLoaded: 'නිර්මාණය විවෘත කළා!',
+      toastDeleted: 'සුරැකි නිර්මාණය ඉවත් කළා',
+      toastExportedPng: 'High-Res PNG බාගත වුණා!',
+      toastExportedPdf: 'Print-Ready A4 PDF බාගත වුණා!',
+      toastExportError: 'Export කිරීමේදී ගැටලුවක් ඇති වුණා. Print A4 භාවිතා කරන්න.',
+      toastReset: 'මුල් සැකසුම් වලට මාරු කළා',
+      toastNoPresets: 'තවම සුරැකි නිර්මාණ නැත',
+      toastStorageFull: 'පින්තූරය විශාල නිසා browser මතකයේ සුරැකිය නොහැක (මුද්‍රණය/Export කළ හැක).'
+    },
+    en: {
+      viewSheet: 'A4 Sheet',
+      viewSingle: 'Single Label',
+      btnPng: 'PNG',
+      btnPdf: 'PDF',
+      btnPrint: 'Print A4',
+      tabDetails: 'Details',
+      tabImages: 'Images',
+      tabDesign: 'Design',
+      tabSheet: 'Print',
+      secHeader: 'Label Header',
+      lblHeaderTitle: 'Title / School Heading',
+      lblYearBadge: 'Year / Badge',
+      lblShowHeader: 'Show Header',
+      optShow: 'Visible',
+      secStudent: 'Student Details',
+      fldName: 'Name',
+      fldSchool: 'School',
+      fldGrade: 'Grade / Class',
+      fldYear: 'Year',
+      fldSubject: 'Subject',
+      fldRoll: 'Index / Roll No',
+      fldPhone: 'Contact No',
+      fldTeacher: 'Teacher',
+      lblBlankLines: 'Show writable lines when blank',
+      secBatchSubjects: 'Multi-Subject Batch',
+      lblBatchMode: 'Different subject per label on A4',
+      hintBatchSubjects: 'Enter one subject per line. Extra labels repeat from the top.',
+      btnClear: 'Clear',
+      secFieldConfig: 'Visible Fields & Labels',
+      btnAutoLang: 'Auto',
+      secStudentPhoto: 'Student Photo',
+      lblShowPhoto: 'Show Photo',
+      dropPhotoTitle: 'Drop photo here or click to browse',
+      lblActiveImg: 'Active image',
+      btnSample: 'Sample',
+      btnRemove: 'Remove',
+      lblPhotoShape: 'Frame Shape',
+      shapeCircle: 'Circle',
+      shapeRounded: 'Rounded Square',
+      shapeOval: 'Oval',
+      shapeArch: 'Arch',
+      shapeSquare: 'Square',
+      lblPhotoSize: 'Frame Size',
+      lblPhotoZoom: 'Photo Zoom',
+      lblPhotoX: 'Left / Right',
+      lblPhotoY: 'Up / Down',
+      lblBorderColor: 'Border Color',
+      lblBorderWidth: 'Border Width',
+      secCrest: 'School Crest / Sticker',
+      lblShowCrest: 'Show Crest / Logo',
+      dropCrestTitle: 'Upload School Crest / Logo',
+      secCustomBg: 'Custom Background Image',
+      dropBgTitle: 'Upload your cartoon or theme image',
+      lblBgOverlay: 'Background White Wash',
+      lblCardOpacity: 'Text Box Opacity',
+      secThemes: 'Ready-Made Themes',
+      secLayout: 'Label Layout',
+      layLeft: 'Photo Left',
+      layRight: 'Photo Right',
+      layTop: 'Photo Top',
+      layCard: 'Center Card (No Photo)',
+      secColors: 'Colors',
+      clrPrimary: 'Primary (Banner)',
+      clrAccent: 'Accent (Year Pill)',
+      clrText: 'Text Color',
+      clrCardBg: 'Text Box Fill',
+      clrBorder: 'Label Border',
+      secTypography: 'Typography & Border',
+      lblFont: 'Font Family',
+      lblFontScale: 'Font Size',
+      lblLineStyle: 'Field Line Style',
+      lineDotted: 'Dotted',
+      lineSolid: 'Solid',
+      lineNone: 'None',
+      lblAlign: 'Text Alignment',
+      alignLeft: 'Left',
+      alignCenter: 'Center',
+      lblBorderStyle: 'Border Style',
+      bdrSolid: 'Solid',
+      bdrDashed: 'Dashed',
+      bdrDouble: 'Double',
+      bdrNone: 'None',
+      lblBorderThick: 'Thickness',
+      lblRadius: 'Corner Radius',
+      secGrid: 'A4 Sheet Layout',
+      lblOrientation: 'Page Orientation',
+      oriPortrait: 'Portrait (210 × 297 mm)',
+      oriLandscape: 'Landscape (297 × 210 mm)',
+      lblGridPreset: 'Labels per A4 Sheet',
+      lblCols: 'Columns',
+      lblRows: 'Rows',
+      lblMargin: 'Page Margin (mm)',
+      lblGap: 'Gap Between Labels (mm)',
+      lblSingleSize: 'Single Label Size',
+      lblCutMarks: 'Show dashed cut marks',
+      btnSinglePng: 'Download Single Label PNG',
+      secSaved: 'Saved Presets',
+      btnSavePreset: 'Save Design',
+      btnExportJson: 'JSON Backup',
+      btnImportJson: 'Import',
+      secReset: 'Reset Studio',
+      btnResetAll: 'Reset to Defaults',
+      btnFit: 'Fit',
+      toastSaved: 'Design saved!',
+      toastLoaded: 'Design loaded!',
+      toastDeleted: 'Preset removed',
+      toastExportedPng: 'High-Res PNG downloaded!',
+      toastExportedPdf: 'Print-Ready A4 PDF downloaded!',
+      toastExportError: 'Export failed. Please use Print A4.',
+      toastReset: 'Reset to defaults',
+      toastNoPresets: 'No saved presets yet',
+      toastStorageFull: 'Image is too large for browser storage (still exports & prints fine).'
+    }
+  };
+
+  function createDefaultState() {
+    const theme = JMC_THEMES[0];
+    return {
+      lang: 'si',
+      viewMode: 'sheet',
+      zoom: 0.72,
+      // Header
+      showHeader: true,
+      headerTitle: 'පොත් ලේබලය',
+      yearBadge: CURRENT_YEAR,
+      // Fields
+      fieldsData: {
+        name: 'කවිඳු සංකල්ප',
+        school: 'මධ්‍ය මහා විද්‍යාලය',
+        grade: '5 - A',
+        year: CURRENT_YEAR,
+        subject: 'ගණිතය',
+        roll: '',
+        teacher: '',
+        phone: ''
+      },
+      showEmptyFields: true,
+      fieldsConfig: JMC_FIELD_DEFAULTS.map((f) => ({
+        key: f.key,
+        label: f.labelSi,
+        visible: f.visible
+      })),
+      // Batch Subjects
+      batchMode: false,
+      batchSubjects: JMC_SUBJECT_PRESETS.si.slice(0, 10).join('\n'),
+      // Images
+      showPhoto: true,
+      photoSrc: 'assets/sample-student.svg',
+      photoName: 'Sample Student',
+      photoShape: 'circle',
+      photoSize: 56,
+      photoZoom: 100,
+      photoX: 0,
+      photoY: 0,
+      photoBorderColor: theme.photoBorder,
+      photoBorderWidth: 3,
+      showCrest: true,
+      crestSrc: 'assets/sample-crest.svg',
+      crestName: 'Sample Crest',
+      customBgSrc: '',
+      customBgName: '',
+      bgTint: 0,
+      // Theme & Style
+      themeId: theme.id,
+      layout: 'left',
+      primaryColor: theme.primary,
+      accentColor: theme.accent,
+      textColor: theme.textColor,
+      cardBg: theme.cardBg,
+      cardOpacity: Math.round(theme.cardOpacity * 100),
+      borderColor: theme.borderColor,
+      borderStyle: 'solid',
+      borderWidth: 2,
+      radius: 10,
+      fontId: 'Noto Sans Sinhala',
+      fontScale: 100,
+      sizes: { title: 100, name: 100, school: 100, grade: 100, subject: 100, other: 100 },
+      lineStyle: 'dotted',
+      align: 'left',
+      // Sheet
+      orientation: 'portrait',
+      gridPreset: '2x5',
+      cols: 2,
+      rows: 5,
+      marginMm: 6,
+      gapMm: 3.5,
+      cutMarks: true
+    };
+  }
+
+  let state = loadState();
+  const imageCache = new Map();
+
+  // ==================== UTILITIES ====================
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createDefaultState();
+      const parsed = JSON.parse(raw);
+      const base = createDefaultState();
+      return {
+        ...base,
+        ...parsed,
+        fieldsData: { ...base.fieldsData, ...(parsed.fieldsData || {}) },
+        fieldsConfig: Array.isArray(parsed.fieldsConfig) && parsed.fieldsConfig.length
+          ? parsed.fieldsConfig
+          : base.fieldsConfig
+      };
+    } catch {
+      return createDefaultState();
+    }
+  }
+
+  let saveTimer = null;
+  function persistState() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        showToast(t('toastStorageFull'));
+      }
+    }, 250);
+  }
+
+  function t(key) {
+    return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function getActiveTheme() {
+    return JMC_THEMES.find((x) => x.id === state.themeId) || JMC_THEMES[0];
+  }
+
+  const blobUrls = new Map();
+  function toShortUrl(src) {
+    if (!src.startsWith('data:')) return src;
+    if (!blobUrls.has(src)) {
+      const comma = src.indexOf(',');
+      const meta = src.slice(5, comma);
+      const data = src.slice(comma + 1);
+      const body = meta.endsWith(';base64')
+        ? Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0))
+        : decodeURIComponent(data);
+      blobUrls.set(src, URL.createObjectURL(new Blob([body], { type: meta.split(';')[0] })));
+    }
+    return blobUrls.get(src);
+  }
+
+  function resolveAsset(src) {
+    if (!src) return '';
+    if (window.JMC_ASSET_URIS && window.JMC_ASSET_URIS[src]) {
+      return toShortUrl(window.JMC_ASSET_URIS[src]);
+    }
+    return toShortUrl(src);
+  }
+
+  function getActiveBgSrc() {
+    if (state.customBgSrc) return resolveAsset(state.customBgSrc);
+    return resolveAsset(getActiveTheme().bgImage || '');
+  }
+
+  // Cartoon themes show their character until the user uploads a photo.
+  function getPhotoSrc() {
+    const mascot = getActiveTheme().mascot;
+    return mascot && state.photoSrc === 'assets/sample-student.svg' ? mascot : state.photoSrc;
+  }
+
+  function sizeOf(key) {
+    const sizes = state.sizes || {};
+    return (Number(sizes[key in sizes ? key : 'other']) || 100) / 100;
+  }
+
+  // Per-field sizes in % of label height, shrunk together only if the rows would not fit.
+  function getRowSizes(fields) {
+    const n = fields.length;
+    const base = (n <= 3 ? 6.4 : n === 4 ? 5.6 : n === 5 ? 4.9 : 4.35) * ((Number(state.fontScale) || 100) / 100);
+    const sizes = fields.map((f) => base * sizeOf(f.key));
+    let room = state.showHeader ? 62 : 80;
+    if (state.layout === 'top' && state.showPhoto) room *= 0.55;
+    const need = sizes.reduce((a, b) => a + b * 1.48, 0);
+    const fit = need > room ? room / need : 1;
+    return sizes.map((v) => v * fit);
+  }
+
+  function getActiveFont() {
+    return JMC_FONTS.find((f) => f.id === state.fontId) || JMC_FONTS[0];
+  }
+
+  function hexToRgba(hex, alpha) {
+    const clean = (hex || '#ffffff').replace('#', '');
+    const full = clean.length === 3
+      ? clean.split('').map((c) => c + c).join('')
+      : clean.padEnd(6, '0').slice(0, 6);
+    const num = parseInt(full, 16);
+    const r = (num >> 16) & 255;
+    const g = (num >> 8) & 255;
+    const b = num & 255;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function getContrastText(hex) {
+    const clean = (hex || '#1e3a8a').replace('#', '');
+    const full = clean.length === 3
+      ? clean.split('').map((c) => c + c).join('')
+      : clean.padEnd(6, '0').slice(0, 6);
+    const num = parseInt(full, 16);
+    const r = (num >> 16) & 255;
+    const g = (num >> 8) & 255;
+    const b = num & 255;
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return lum > 0.62 ? '#0f172a' : '#ffffff';
+  }
+
+  function getSheetDimensionsMm() {
+    const isLand = state.orientation === 'landscape';
+    const pageW = isLand ? 297 : 210;
+    const pageH = isLand ? 210 : 297;
+    const cols = Math.max(1, Math.min(5, Number(state.cols) || 2));
+    const rows = Math.max(1, Math.min(8, Number(state.rows) || 5));
+    const margin = Math.max(0, Number(state.marginMm) || 0);
+    const gap = Math.max(0, Number(state.gapMm) || 0);
+    const labelW = (pageW - margin * 2 - gap * (cols - 1)) / cols;
+    const labelH = (pageH - margin * 2 - gap * (rows - 1)) / rows;
+    return { pageW, pageH, cols, rows, margin, gap, labelW: Math.max(10, labelW), labelH: Math.max(10, labelH) };
+  }
+
+  function getSubjectForIndex(idx) {
+    if (!state.batchMode) return state.fieldsData.subject;
+    const lines = (state.batchSubjects || '')
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (!lines.length) return state.fieldsData.subject;
+    return lines[idx % lines.length];
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // ==================== BUILD LABEL DOM ====================
+  function buildLabelMarkup(subjectOverride) {
+    const theme = getActiveTheme();
+    const bgSrc = getActiveBgSrc();
+    const font = getActiveFont();
+    const bgColor = !bgSrc ? (theme.bgSolid || '#ffffff') : '#ffffff';
+    const bannerText = getContrastText(state.primaryColor);
+    const pillText = getContrastText(state.accentColor);
+    const tintAlpha = (Number(state.bgTint) || 0) / 100;
+    const cardAlpha = (Number(state.cardOpacity) || 0) / 100;
+    const scaleFactor = (Number(state.fontScale) || 100) / 100;
+
+    const showPhotoHere = state.showPhoto && !!getPhotoSrc() && state.layout !== 'card';
+    const bodyClass = `bl-body layout-${state.layout}`;
+
+    // Calculate photo frame size relative to label container
+    const photoPct = Number(state.photoSize) || 56;
+    const photoStyle = state.layout === 'top'
+      ? `height: ${Math.round(photoPct * 0.72)}%; border: ${state.photoBorderWidth}px solid ${state.photoBorderColor};`
+      : `height: ${Math.min(92, Math.round(photoPct * 1.15))}%; max-width: 38%; border: ${state.photoBorderWidth}px solid ${state.photoBorderColor};`;
+
+    const zoomVal = (Number(state.photoZoom) || 100) / 100;
+    const panX = Number(state.photoX) || 0;
+    const panY = Number(state.photoY) || 0;
+    const imgTransform = `translate(${panX}%, ${panY}%) scale(${zoomVal})`;
+
+    // Build fields HTML
+    const activeFields = state.fieldsConfig.filter((f) => {
+      if (!f.visible) return false;
+      const val = f.key === 'subject' ? subjectOverride : (state.fieldsData[f.key] || '');
+      return val.trim() !== '' || state.showEmptyFields;
+    });
+
+    const rowSizes = getRowSizes(activeFields);
+
+    const fieldsHtml = activeFields.map((f, i) => {
+      const rawVal = f.key === 'subject' ? subjectOverride : (state.fieldsData[f.key] || '');
+      const isEmpty = !rawVal.trim();
+      const lineCls = state.lineStyle === 'dotted' ? 'line-dotted' : state.lineStyle === 'solid' ? 'line-solid' : '';
+      return `
+        <div class="bl-field-row" style="font-size: ${rowSizes[i].toFixed(2)}cqh;">
+          <span class="bl-field-label" style="color:${state.primaryColor};">${escapeHtml(f.label)} :</span>
+          <span class="bl-field-value ${lineCls} ${isEmpty ? 'is-empty' : ''}" style="color:${state.textColor};">${isEmpty ? '' : escapeHtml(rawVal)}</span>
+        </div>
+      `;
+    }).join('');
+
+    const borderCss = state.borderStyle === 'none' || Number(state.borderWidth) <= 0
+      ? 'none'
+      : `${state.borderWidth}px ${state.borderStyle} ${state.borderColor}`;
+
+    const headerHtml = state.showHeader ? `
+      <div class="bl-header" style="background:${state.primaryColor}; color:${bannerText};">
+        <div class="bl-header-left">
+          ${state.showCrest && state.crestSrc ? `<img class="bl-crest" src="${escapeHtml(resolveAsset(state.crestSrc))}" alt="" />` : ''}
+          <span class="bl-title-text" style="font-size:${(6.0 * scaleFactor * sizeOf('title')).toFixed(2)}cqh;">${escapeHtml(state.headerTitle || ' ')}</span>
+        </div>
+        ${state.yearBadge ? `<span class="bl-year-pill" style="background:${state.accentColor}; color:${pillText}; font-size:${(4.8 * scaleFactor).toFixed(2)}cqh;">${escapeHtml(state.yearBadge)}</span>` : ''}
+      </div>
+    ` : '';
+
+    return `
+      <div class="book-label" style="background-color:${bgColor}; border-radius:${state.radius}px; font-family:${font.family};">
+        ${bgSrc ? `<img class="book-label-bg-img" src="${escapeHtml(bgSrc)}" alt="" />` : ''}
+        ${tintAlpha > 0 ? `<div class="book-label-tint" style="background:rgba(255,255,255,${tintAlpha.toFixed(2)});"></div>` : ''}
+        <div class="book-label-inner">
+          ${headerHtml}
+          <div class="${bodyClass}">
+            ${showPhotoHere ? `
+              <div class="bl-photo-wrap shape-${state.photoShape}" style="${photoStyle}">
+                <img src="${escapeHtml(resolveAsset(getPhotoSrc()))}" alt="" style="transform:${imgTransform};" />
+              </div>
+            ` : ''}
+            <div class="bl-fields align-${state.align}" style="background:${hexToRgba(state.cardBg, cardAlpha)};">
+              ${fieldsHtml}
+            </div>
+          </div>
+        </div>
+        <div class="book-label-border" style="border:${borderCss}; border-radius:${state.radius}px;"></div>
+      </div>
+    `;
+  }
+
+  // ==================== RENDER PREVIEW STAGE ====================
+  // Draw at most once per screen frame, so dragging a slider stays smooth.
+  let renderFrame = 0;
+  function renderPreview() {
+    if (!renderFrame) renderFrame = requestAnimationFrame(renderNow);
+  }
+
+  function renderNow() {
+    cancelAnimationFrame(renderFrame);
+    renderFrame = 0;
+    const dim = getSheetDimensionsMm();
+
+    // Update dynamic print @page rule
+    const pageRule = document.getElementById('dynamicPageRule');
+    pageRule.textContent = `@page { size: A4 ${state.orientation}; margin: 0; }`;
+
+    // Update size readout & toolbar
+    const total = dim.cols * dim.rows;
+    const sizeText = `${dim.labelW.toFixed(1)} × ${dim.labelH.toFixed(1)} mm`;
+    document.getElementById('labelSizeReadout').textContent = sizeText;
+    document.getElementById('stageMetaLabel').textContent =
+      `A4 ${state.orientation === 'landscape' ? 'Landscape' : 'Portrait'} · ${total} Labels (${sizeText})`;
+
+    // Render A4 Sheet (always kept fresh so printing always works!)
+    const sheet = document.getElementById('a4Sheet');
+    sheet.classList.toggle('landscape', state.orientation === 'landscape');
+    sheet.classList.toggle('cut-marks', !!state.cutMarks);
+    sheet.style.padding = `${dim.margin}mm`;
+    sheet.style.gap = `${dim.gap}mm`;
+    sheet.style.gridTemplateColumns = `repeat(${dim.cols}, ${dim.labelW}mm)`;
+    sheet.style.gridTemplateRows = `repeat(${dim.rows}, ${dim.labelH}mm)`;
+
+    const built = new Map();
+    const cells = document.createDocumentFragment();
+    for (let i = 0; i < total; i++) {
+      const subj = getSubjectForIndex(i);
+      if (!built.has(subj)) {
+        const cell = document.createElement('div');
+        cell.className = 'label-cell';
+        cell.innerHTML = buildLabelMarkup(subj);
+        built.set(subj, cell);
+        cells.append(cell);
+      } else {
+        cells.append(built.get(subj).cloneNode(true));
+      }
+    }
+    sheet.replaceChildren(cells);
+
+    // Render Single Label Zoom preview
+    const singleWrap = document.getElementById('singlePreviewWrap');
+    const sheetContainer = document.getElementById('printSheetContainer');
+    if (state.viewMode === 'single') {
+      singleWrap.style.display = 'flex';
+      sheetContainer.style.display = 'none';
+      const mount = document.getElementById('singleLabelMount');
+      const targetW = 620;
+      const targetH = Math.round(targetW * (dim.labelH / dim.labelW));
+      mount.style.width = `${targetW}px`;
+      mount.style.height = `${targetH}px`;
+      mount.innerHTML = buildLabelMarkup(getSubjectForIndex(0));
+    } else {
+      singleWrap.style.display = 'none';
+      sheetContainer.style.display = 'block';
+    }
+
+    // Apply preview zoom
+    const scaleBox = document.getElementById('stageScaleBox');
+    scaleBox.style.transform = `scale(${state.zoom})`;
+    document.getElementById('zoomVal').textContent = `${Math.round(state.zoom * 100)}%`;
+
+    persistState();
+  }
+
+  function fitZoom() {
+    const scroll = document.getElementById('stageScroll');
+    const availW = Math.max(280, scroll.clientWidth - 56);
+    const availH = Math.max(160, scroll.clientHeight - 40);
+    if (state.viewMode === 'single') {
+      const dim = getSheetDimensionsMm();
+      const targetW = 648;
+      const targetH = Math.round(620 * (dim.labelH / dim.labelW)) + 64;
+      state.zoom = Math.max(0.35, Math.min(1.4, Math.min(availW / targetW, availH / targetH)));
+    } else {
+      const isLand = state.orientation === 'landscape';
+      const pxW = (isLand ? 297 : 210) * 3.7795275591;
+      const pxH = (isLand ? 210 : 297) * 3.7795275591;
+      state.zoom = Math.max(0.16, Math.min(1.15, Math.min(availW / pxW, availH / pxH)));
+    }
+    renderPreview();
+  }
+
+  // ==================== UI TRANSLATION & SYNC ====================
+  function applyLanguage() {
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const key = el.getAttribute('data-i18n');
+      if (I18N[state.lang][key]) {
+        el.textContent = I18N[state.lang][key];
+      }
+    });
+    document.getElementById('langSiBtn').classList.toggle('active', state.lang === 'si');
+    document.getElementById('langEnBtn').classList.toggle('active', state.lang === 'en');
+    renderThemeGallery();
+    populateGridPresets();
+    renderPresetsList();
+  }
+
+  function renderThemeGallery() {
+    const grid = document.getElementById('themeGrid');
+    grid.innerHTML = JMC_THEMES.map((theme) => {
+      const active = theme.id === state.themeId ? 'active' : '';
+      const bgStyle = theme.bgImage
+        ? `background-image:url('${resolveAsset(theme.bgImage)}');`
+        : `background:${theme.bgSolid || '#fff'}; border-top:6px solid ${theme.primary};`;
+      const name = state.lang === 'si' ? theme.nameSi : theme.nameEn;
+      return `
+        <button type="button" class="theme-card ${active}" data-theme="${theme.id}">
+          <div class="theme-thumb" style="${bgStyle.replace(/"/g, '&quot;')}">${theme.mascot ? `<img src="${resolveAsset(theme.mascot)}" alt="" />` : ''}</div>
+          <span class="theme-name">${escapeHtml(name)}</span>
+        </button>
+      `;
+    }).join('');
+    grid.querySelectorAll('.theme-card').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const theme = JMC_THEMES.find((x) => x.id === btn.dataset.theme);
+        if (!theme) return;
+        state.themeId = theme.id;
+        state.customBgSrc = '';
+        state.customBgName = '';
+        state.primaryColor = theme.primary;
+        state.accentColor = theme.accent;
+        state.textColor = theme.textColor;
+        state.cardBg = theme.cardBg;
+        state.cardOpacity = Math.round(theme.cardOpacity * 100);
+        state.borderColor = theme.borderColor;
+        state.photoBorderColor = theme.photoBorder;
+        syncControlsFromState();
+        renderThemeGallery();
+        renderPreview();
+      });
+    });
+  }
+
+  function renderColorPalettes() {
+    const row = document.getElementById('paletteRow');
+    row.innerHTML = JMC_COLOR_PALETTES.map((p, idx) => `
+      <button type="button" class="palette-swatch" title="${escapeHtml(p.name)}" data-idx="${idx}"
+        style="background:linear-gradient(135deg, ${p.primary} 55%, ${p.accent} 55%);"></button>
+    `).join('');
+    row.querySelectorAll('.palette-swatch').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = JMC_COLOR_PALETTES[Number(btn.dataset.idx)];
+        if (!p) return;
+        state.primaryColor = p.primary;
+        state.accentColor = p.accent;
+        state.borderColor = p.border;
+        state.photoBorderColor = p.accent;
+        syncControlsFromState();
+        renderPreview();
+      });
+    });
+  }
+
+  function populateFonts() {
+    const sel = document.getElementById('selectFont');
+    sel.innerHTML = JMC_FONTS.map((f) => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.label)}</option>`).join('');
+  }
+
+  function populateGridPresets() {
+    const sel = document.getElementById('selectGridPreset');
+    const prev = state.gridPreset;
+    sel.innerHTML = JMC_GRID_PRESETS.map((g) =>
+      `<option value="${g.id}">${escapeHtml(state.lang === 'si' ? g.labelSi : g.labelEn)}</option>`
+    ).join('');
+    sel.value = prev;
+  }
+
+  function renderFieldConfigList() {
+    const list = document.getElementById('fieldConfigList');
+    list.innerHTML = state.fieldsConfig.map((f, idx) => `
+      <div class="field-config-item">
+        <input type="checkbox" ${f.visible ? 'checked' : ''} data-fidx="${idx}" class="fc-vis" />
+        <input type="text" value="${escapeHtml(f.label)}" data-fidx="${idx}" class="fc-lbl" />
+      </div>
+    `).join('');
+
+    list.querySelectorAll('.fc-vis').forEach((chk) => {
+      chk.addEventListener('change', (e) => {
+        const i = Number(e.target.dataset.fidx);
+        state.fieldsConfig[i].visible = e.target.checked;
+        renderPreview();
+      });
+    });
+
+    list.querySelectorAll('.fc-lbl').forEach((inp) => {
+      inp.addEventListener('input', (e) => {
+        const i = Number(e.target.dataset.fidx);
+        state.fieldsConfig[i].label = e.target.value;
+        renderPreview();
+      });
+    });
+  }
+
+  function syncControlsFromState() {
+    // View mode buttons
+    document.getElementById('viewSheetBtn').classList.toggle('active', state.viewMode === 'sheet');
+    document.getElementById('viewSingleBtn').classList.toggle('active', state.viewMode === 'single');
+
+    // Details
+    document.getElementById('inputHeaderTitle').value = state.headerTitle;
+    document.getElementById('inputYearBadge').value = state.yearBadge;
+    document.getElementById('toggleShowHeader').checked = !!state.showHeader;
+    document.getElementById('inputName').value = state.fieldsData.name;
+    document.getElementById('inputSchool').value = state.fieldsData.school;
+    document.getElementById('inputGrade').value = state.fieldsData.grade;
+    document.getElementById('inputYear').value = state.fieldsData.year;
+    document.getElementById('inputSubject').value = state.fieldsData.subject;
+    document.getElementById('inputRoll').value = state.fieldsData.roll;
+    document.getElementById('inputPhone').value = state.fieldsData.phone;
+    document.getElementById('inputTeacher').value = state.fieldsData.teacher;
+    document.getElementById('toggleShowEmptyFields').checked = !!state.showEmptyFields;
+
+    document.getElementById('toggleBatchSubjects').checked = !!state.batchMode;
+    document.getElementById('batchSubjectsBox').style.display = state.batchMode ? 'flex' : 'none';
+    document.getElementById('inputBatchSubjects').value = state.batchSubjects;
+
+    // Images
+    document.getElementById('toggleShowPhoto').checked = !!state.showPhoto;
+    document.getElementById('photoStrip').style.display = state.photoSrc ? 'flex' : 'none';
+    if (state.photoSrc) document.getElementById('photoThumb').src = resolveAsset(state.photoSrc);
+    document.getElementById('photoName').textContent = state.photoName || 'Student Photo';
+    document.getElementById('selectPhotoShape').value = state.photoShape;
+    document.getElementById('rangePhotoSize').value = state.photoSize;
+    document.getElementById('valPhotoSize').textContent = `${state.photoSize}%`;
+    document.getElementById('rangePhotoZoom').value = state.photoZoom;
+    document.getElementById('valPhotoZoom').textContent = `${state.photoZoom}%`;
+    document.getElementById('rangePhotoX').value = state.photoX;
+    document.getElementById('valPhotoX').textContent = `${state.photoX}`;
+    document.getElementById('rangePhotoY').value = state.photoY;
+    document.getElementById('valPhotoY').textContent = `${state.photoY}`;
+    document.getElementById('inputPhotoBorderColor').value = state.photoBorderColor;
+    document.getElementById('rangePhotoBorderW').value = state.photoBorderWidth;
+    document.getElementById('valPhotoBorderW').textContent = `${state.photoBorderWidth}`;
+
+    document.getElementById('toggleShowCrest').checked = !!state.showCrest;
+    if (state.crestSrc) {
+      document.getElementById('crestThumb').src = resolveAsset(state.crestSrc);
+      document.getElementById('crestThumb').style.visibility = 'visible';
+    } else {
+      document.getElementById('crestThumb').style.visibility = 'hidden';
+    }
+    document.getElementById('crestName').textContent = state.crestName || 'None';
+
+    const bgStrip = document.getElementById('bgStrip');
+    if (state.customBgSrc) {
+      bgStrip.style.display = 'flex';
+      document.getElementById('bgThumb').src = state.customBgSrc;
+      document.getElementById('bgName').textContent = state.customBgName || 'Custom Background';
+    } else {
+      bgStrip.style.display = 'none';
+    }
+    document.getElementById('rangeBgTint').value = state.bgTint;
+    document.getElementById('valBgTint').textContent = `${state.bgTint}%`;
+    document.getElementById('rangeCardOpacity').value = state.cardOpacity;
+    document.getElementById('valCardOpacity').textContent = `${state.cardOpacity}%`;
+
+    // Design
+    document.querySelectorAll('#layoutGrid .layout-opt').forEach((b) => {
+      b.classList.toggle('active', b.dataset.layout === state.layout);
+    });
+    document.getElementById('inputPrimaryColor').value = state.primaryColor;
+    document.getElementById('inputAccentColor').value = state.accentColor;
+    document.getElementById('inputTextColor').value = state.textColor;
+    document.getElementById('inputCardBg').value = state.cardBg;
+    document.getElementById('inputBorderColor').value = state.borderColor;
+    document.getElementById('selectFont').value = state.fontId;
+    document.getElementById('rangeFontScale').value = state.fontScale;
+    document.getElementById('valFontScale').textContent = `${state.fontScale}%`;
+    document.getElementById('selectLineStyle').value = state.lineStyle;
+    document.getElementById('selectAlign').value = state.align;
+    document.getElementById('selectBorderStyle').value = state.borderStyle;
+    document.getElementById('rangeBorderWidth').value = state.borderWidth;
+    document.getElementById('valBorderWidth').textContent = `${state.borderWidth}`;
+    document.getElementById('rangeRadius').value = state.radius;
+    document.getElementById('valRadius').textContent = `${state.radius}px`;
+
+    Object.keys(createDefaultState().sizes).forEach((k) => {
+      const v = Math.round(sizeOf(k) * 100);
+      document.getElementById(`size_${k}`).value = v;
+      document.getElementById(`sizeVal_${k}`).textContent = `${v}%`;
+    });
+
+    // Sheet
+    document.getElementById('selectOrientation').value = state.orientation;
+    document.getElementById('selectGridPreset').value = state.gridPreset;
+    document.getElementById('inputCols').value = state.cols;
+    document.getElementById('inputRows').value = state.rows;
+    document.getElementById('inputMargin').value = state.marginMm;
+    document.getElementById('inputGap').value = state.gapMm;
+    document.getElementById('toggleCutMarks').checked = !!state.cutMarks;
+  }
+
+  // ==================== FILE UPLOAD & DROPZONES ====================
+  function bindDropzone(dropId, inputId, onLoad) {
+    const drop = document.getElementById(dropId);
+    const input = document.getElementById(inputId);
+
+    drop.addEventListener('click', () => input.click());
+    input.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) readImageFile(file, onLoad);
+      input.value = '';
+    });
+
+    ['dragenter', 'dragover'].forEach((evt) => {
+      drop.addEventListener(evt, (e) => {
+        e.preventDefault();
+        drop.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      drop.addEventListener(evt, (e) => {
+        e.preventDefault();
+        drop.classList.remove('dragover');
+      });
+    });
+    drop.addEventListener('drop', (e) => {
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) {
+        readImageFile(file, onLoad);
+      }
+    });
+  }
+
+  // Phone photos are several MB. Shrink them once so every redraw stays light.
+  function readImageFile(file, callback) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const original = reader.result;
+      if (file.type === 'image/svg+xml') return callback(original, file.name);
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+        if (scale === 1 && original.length < 600000) return callback(original, file.name);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const type = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+        callback(canvas.toDataURL(type, 0.88), file.name);
+      };
+      img.onerror = () => showToast(t('toastExportError'));
+      img.src = original;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ==================== SAVED PRESETS ====================
+  function loadPresets() {
+    try {
+      const raw = localStorage.getItem(PRESETS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function savePresets(list) {
+    try {
+      localStorage.setItem(PRESETS_KEY, JSON.stringify(list));
+    } catch {
+      showToast(t('toastStorageFull'));
+    }
+  }
+
+  function renderPresetsList() {
+    const container = document.getElementById('presetList');
+    const presets = loadPresets();
+    if (!presets.length) {
+      container.innerHTML = `<p class="hint-text">${escapeHtml(t('toastNoPresets'))}</p>`;
+      return;
+    }
+    container.innerHTML = presets.map((p, idx) => `
+      <div class="preset-item">
+        <div class="preset-item-info">
+          <strong>${escapeHtml(p.name)}</strong>
+          <small>${escapeHtml(p.date || '')} · ${p.data.cols}×${p.data.rows}</small>
+        </div>
+        <div class="preset-item-actions">
+          <button type="button" class="btn btn-sm" data-load="${idx}">Load</button>
+          <button type="button" class="btn btn-sm btn-danger" data-del="${idx}">✕</button>
+        </div>
+      </div>
+    `).join('');
+
+    container.querySelectorAll('[data-load]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const list = loadPresets();
+        const item = list[Number(btn.dataset.load)];
+        if (!item) return;
+        const base = createDefaultState();
+        state = {
+          ...base,
+          ...item.data,
+          fieldsData: { ...base.fieldsData, ...(item.data.fieldsData || {}) },
+          fieldsConfig: item.data.fieldsConfig || base.fieldsConfig
+        };
+        applyLanguage();
+        renderFieldConfigList();
+        syncControlsFromState();
+        renderPreview();
+        showToast(t('toastLoaded'));
+      });
+    });
+
+    container.querySelectorAll('[data-del]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const list = loadPresets();
+        list.splice(Number(btn.dataset.del), 1);
+        savePresets(list);
+        renderPresetsList();
+        showToast(t('toastDeleted'));
+      });
+    });
+  }
+
+  // ==================== 300-DPI CANVAS EXPORT ENGINE ====================
+  function loadImage(src) {
+    const resolved = resolveAsset(src);
+    if (!resolved) return Promise.resolve(null);
+    if (imageCache.has(resolved)) return Promise.resolve(imageCache.get(resolved));
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        imageCache.set(resolved, img);
+        resolve(img);
+      };
+      img.onerror = () => resolve(null);
+      img.src = resolved;
+    });
+  }
+
+  function traceRoundedRect(ctx, x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function tracePhotoShape(ctx, x, y, w, h, shape) {
+    ctx.beginPath();
+    if (shape === 'circle' || shape === 'oval') {
+      ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+      ctx.closePath();
+    } else if (shape === 'arch') {
+      const rx = w / 2;
+      const ry = h * 0.44;
+      const br = Math.min(w, h) * 0.1;
+      ctx.moveTo(x, y + h - br);
+      ctx.lineTo(x, y + ry);
+      ctx.ellipse(x + rx, y + ry, rx, ry, 0, Math.PI, Math.PI * 2);
+      ctx.lineTo(x + w, y + h - br);
+      ctx.arcTo(x + w, y + h, x + w - br, y + h, br);
+      ctx.lineTo(x + br, y + h);
+      ctx.arcTo(x, y + h, x, y + h - br, br);
+      ctx.closePath();
+    } else if (shape === 'rounded') {
+      traceRoundedRect(ctx, x, y, w, h, Math.min(w, h) * 0.14);
+    } else {
+      traceRoundedRect(ctx, x, y, w, h, Math.min(w, h) * 0.04);
+    }
+  }
+
+  function drawImageCover(ctx, img, x, y, w, h, zoom = 1, panXPct = 0, panYPct = 0) {
+    const iw = img.naturalWidth || img.width || 1;
+    const ih = img.naturalHeight || img.height || 1;
+    const baseScale = Math.max(w / iw, h / ih);
+    const drawW = iw * baseScale * zoom;
+    const drawH = ih * baseScale * zoom;
+    const dx = x + (w - drawW) / 2 + (w * panXPct) / 100;
+    const dy = y + (h - drawH) / 2 + (h * panYPct) / 100;
+    ctx.drawImage(img, dx, dy, drawW, drawH);
+  }
+
+  function drawImageContain(ctx, img, x, y, w, h) {
+    const iw = img.naturalWidth || img.width || 1;
+    const ih = img.naturalHeight || img.height || 1;
+    const scale = Math.min(w / iw, h / ih);
+    const drawW = iw * scale;
+    const drawH = ih * scale;
+    ctx.drawImage(img, x + (w - drawW) / 2, y + (h - drawH) / 2, drawW, drawH);
+  }
+
+  function drawTruncatedText(ctx, text, x, y, maxW) {
+    if (!text) return;
+    let out = String(text);
+    if (ctx.measureText(out).width <= maxW) {
+      ctx.fillText(out, x, y);
+      return;
+    }
+    // Try gentle font scaling down to 76% before truncating
+    const origFont = ctx.font;
+    const match = origFont.match(/(\d+(?:\.\d+)?)px/);
+    if (match) {
+      const basePx = parseFloat(match[1]);
+      const ratio = Math.max(0.76, maxW / ctx.measureText(out).width);
+      const newPx = basePx * ratio;
+      ctx.font = origFont.replace(match[0], `${newPx}px`);
+      if (ctx.measureText(out).width <= maxW) {
+        ctx.fillText(out, x, y);
+        ctx.font = origFont;
+        return;
+      }
+    }
+    while (out.length > 1 && ctx.measureText(out + '…').width > maxW) {
+      out = out.slice(0, -1);
+    }
+    ctx.fillText(out + '…', x, y);
+    ctx.font = origFont;
+  }
+
+  function drawLabelToCanvas(ctx, x, y, w, h, subjectOverride, assets) {
+    const theme = getActiveTheme();
+    const font = getActiveFont();
+    const fontName = `'${font.id}', 'Noto Sans Sinhala', sans-serif`;
+    const radiusPx = Math.min(Math.min(w, h) * 0.25, (state.radius / 10) * (h * 0.045));
+    const scaleFactor = (Number(state.fontScale) || 100) / 100;
+
+    ctx.save();
+    traceRoundedRect(ctx, x, y, w, h, radiusPx);
+    ctx.clip();
+
+    // Base background
+    ctx.fillStyle = assets.bg ? '#ffffff' : (theme.bgSolid || '#ffffff');
+    ctx.fillRect(x, y, w, h);
+
+    if (assets.bg) {
+      drawImageCover(ctx, assets.bg, x, y, w, h);
+    }
+
+    // Optional white wash tint
+    const tintAlpha = (Number(state.bgTint) || 0) / 100;
+    if (tintAlpha > 0) {
+      ctx.fillStyle = `rgba(255,255,255,${tintAlpha})`;
+      ctx.fillRect(x, y, w, h);
+    }
+
+    const padX = w * 0.042;
+    const padY = h * 0.045;
+    let curY = y + padY;
+    const innerW = w - padX * 2;
+    const gapY = h * 0.03;
+
+    // Header Banner
+    if (state.showHeader) {
+      const headerH = h * 0.16;
+      const hdrRadius = h * 0.025;
+      traceRoundedRect(ctx, x + padX, curY, innerW, headerH, hdrRadius);
+      ctx.fillStyle = state.primaryColor;
+      ctx.fill();
+
+      let titleX = x + padX + w * 0.03;
+      if (state.showCrest && assets.crest) {
+        const cSize = headerH * 0.72;
+        drawImageContain(ctx, assets.crest, titleX - w * 0.008, curY + (headerH - cSize) / 2, cSize, cSize);
+        titleX += cSize + w * 0.015;
+      }
+
+      // Year Pill
+      let rightEdge = x + padX + innerW - w * 0.026;
+      if (state.yearBadge) {
+        const pillFontSize = h * 0.048 * scaleFactor;
+        ctx.font = `800 ${pillFontSize}px ${fontName}`;
+        const pillTextW = ctx.measureText(state.yearBadge).width;
+        const pillW = pillTextW + w * 0.05;
+        const pillH = headerH * 0.68;
+        const pillX = rightEdge - pillW;
+        const pillY = curY + (headerH - pillH) / 2;
+        traceRoundedRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
+        ctx.fillStyle = state.accentColor;
+        ctx.fill();
+
+        ctx.fillStyle = getContrastText(state.accentColor);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(state.yearBadge, pillX + pillW / 2, pillY + pillH / 2 + pillFontSize * 0.05);
+        rightEdge = pillX - w * 0.02;
+      }
+
+      // Header title
+      const titleFontSize = h * 0.06 * scaleFactor * sizeOf('title');
+      ctx.font = `800 ${titleFontSize}px ${fontName}`;
+      ctx.fillStyle = getContrastText(state.primaryColor);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      drawTruncatedText(ctx, state.headerTitle || '', titleX, curY + headerH / 2 + titleFontSize * 0.04, Math.max(20, rightEdge - titleX));
+
+      curY += headerH + gapY;
+    }
+
+    // Body area
+    const bodyX = x + padX;
+    const bodyY = curY;
+    const bodyW = innerW;
+    const bodyH = (y + h - padY) - curY;
+
+    const showPhotoHere = state.showPhoto && !!assets.photo && state.layout !== 'card';
+    let fieldsX = bodyX;
+    let fieldsY = bodyY;
+    let fieldsW = bodyW;
+    let fieldsH = bodyH;
+
+    // Helper for drawing photo
+    const renderPhoto = (px, py, pw, ph) => {
+      ctx.save();
+      tracePhotoShape(ctx, px, py, pw, ph, state.photoShape);
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fill();
+      ctx.clip();
+      drawImageCover(
+        ctx,
+        assets.photo,
+        px,
+        py,
+        pw,
+        ph,
+        (Number(state.photoZoom) || 100) / 100,
+        Number(state.photoX) || 0,
+        Number(state.photoY) || 0
+      );
+      ctx.restore();
+
+      const bw = (Number(state.photoBorderWidth) || 0) * (h / 320);
+      if (bw > 0) {
+        ctx.save();
+        tracePhotoShape(ctx, px, py, pw, ph, state.photoShape);
+        ctx.lineWidth = bw;
+        ctx.strokeStyle = state.photoBorderColor;
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+
+    const photoRatio = state.photoShape === 'oval' ? 0.82 : state.photoShape === 'arch' ? 0.85 : 1.0;
+
+    if (showPhotoHere && (state.layout === 'left' || state.layout === 'right')) {
+      const targetH = Math.min(bodyH * 0.96, h * (Math.min(92, (Number(state.photoSize) || 56) * 1.15) / 100));
+      let ph = targetH;
+      let pw = ph * photoRatio;
+      const maxPw = bodyW * 0.36;
+      if (pw > maxPw) {
+        pw = maxPw;
+        ph = pw / photoRatio;
+      }
+      const gapX = w * 0.032;
+      const py = bodyY + (bodyH - ph) / 2;
+      if (state.layout === 'left') {
+        renderPhoto(bodyX, py, pw, ph);
+        fieldsX = bodyX + pw + gapX;
+      } else {
+        renderPhoto(bodyX + bodyW - pw, py, pw, ph);
+        fieldsX = bodyX;
+      }
+      fieldsW = bodyW - pw - gapX;
+    } else if (showPhotoHere && state.layout === 'top') {
+      const targetH = bodyH * 0.38 * ((Number(state.photoSize) || 56) / 56);
+      const ph = Math.min(bodyH * 0.44, Math.max(bodyH * 0.24, targetH));
+      const pw = ph * photoRatio;
+      renderPhoto(bodyX + (bodyW - pw) / 2, bodyY, pw, ph);
+      fieldsY = bodyY + ph + h * 0.02;
+      fieldsH = bodyH - ph - h * 0.02;
+    }
+
+    // Fields card background
+    const cardAlpha = (Number(state.cardOpacity) || 0) / 100;
+    const activeFields = state.fieldsConfig.filter((f) => {
+      if (!f.visible) return false;
+      const val = f.key === 'subject' ? subjectOverride : (state.fieldsData[f.key] || '');
+      return val.trim() !== '' || state.showEmptyFields;
+    });
+
+    const fPadX = w * 0.032;
+    const fPadY = h * 0.028;
+    const rowSizes = getRowSizes(activeFields).map((v) => v * (h / 100));
+    const rowsH = rowSizes.reduce((a, b) => a + b * 1.48, 0);
+    const contentBlockH = Math.min(fieldsH, rowsH + fPadY * 2);
+    const cardY = fieldsY + (fieldsH - contentBlockH) / 2;
+
+    if (cardAlpha > 0) {
+      traceRoundedRect(ctx, fieldsX, cardY, fieldsW, contentBlockH, h * 0.026);
+      ctx.fillStyle = hexToRgba(state.cardBg, cardAlpha);
+      ctx.fill();
+    }
+
+    let rowTop = cardY + (contentBlockH - rowsH) / 2;
+    activeFields.forEach((f, idx) => {
+      const rawVal = f.key === 'subject' ? subjectOverride : (state.fieldsData[f.key] || '');
+      const rowFontSize = rowSizes[idx];
+      const ry = rowTop + rowFontSize * 1.48 * 0.56;
+      rowTop += rowFontSize * 1.48;
+      const labelText = `${f.label} :`;
+      const availW = fieldsW - fPadX * 2;
+
+      ctx.font = `700 ${rowFontSize}px ${fontName}`;
+      const lblW = ctx.measureText(labelText).width;
+      const gapText = w * 0.016;
+
+      if (state.align === 'center') {
+        ctx.font = `600 ${rowFontSize}px ${fontName}`;
+        const valW = rawVal.trim() ? ctx.measureText(rawVal).width : availW * 0.35;
+        const totalW = Math.min(availW, lblW + gapText + valW);
+        const startX = fieldsX + (fieldsW - totalW) / 2;
+
+        ctx.font = `700 ${rowFontSize}px ${fontName}`;
+        ctx.fillStyle = state.primaryColor;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labelText, startX, ry);
+
+        const vx = startX + lblW + gapText;
+        const vw = Math.max(10, startX + totalW - vx);
+        if (rawVal.trim()) {
+          ctx.font = `600 ${rowFontSize}px ${fontName}`;
+          ctx.fillStyle = state.textColor;
+          drawTruncatedText(ctx, rawVal, vx, ry, vw);
+        }
+        drawFieldUnderline(ctx, vx, ry + rowFontSize * 0.72, vw, h);
+      } else {
+        const lx = fieldsX + fPadX;
+        ctx.font = `700 ${rowFontSize}px ${fontName}`;
+        ctx.fillStyle = state.primaryColor;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labelText, lx, ry);
+
+        const vx = lx + lblW + gapText;
+        const vw = Math.max(10, fieldsX + fieldsW - fPadX - vx);
+        if (rawVal.trim()) {
+          ctx.font = `600 ${rowFontSize}px ${fontName}`;
+          ctx.fillStyle = state.textColor;
+          drawTruncatedText(ctx, rawVal, vx, ry, vw);
+        }
+        drawFieldUnderline(ctx, vx, ry + rowFontSize * 0.72, vw, h);
+      }
+    });
+
+    ctx.restore();
+
+    // Outer label border
+    const bw = (Number(state.borderWidth) || 0) * (h / 320);
+    if (state.borderStyle !== 'none' && bw > 0) {
+      ctx.save();
+      ctx.strokeStyle = state.borderColor;
+      ctx.lineWidth = bw;
+      if (state.borderStyle === 'dashed') {
+        ctx.setLineDash([bw * 3.5, bw * 2.5]);
+      }
+      if (state.borderStyle === 'double') {
+        traceRoundedRect(ctx, x + bw / 2, y + bw / 2, w - bw, h - bw, radiusPx);
+        ctx.stroke();
+        ctx.lineWidth = Math.max(1, bw * 0.6);
+        traceRoundedRect(ctx, x + bw * 2.4, y + bw * 2.4, w - bw * 4.8, h - bw * 4.8, Math.max(0, radiusPx - bw * 1.5));
+        ctx.stroke();
+      } else {
+        traceRoundedRect(ctx, x + bw / 2, y + bw / 2, w - bw, h - bw, radiusPx);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawFieldUnderline(ctx, x, y, w, h) {
+    if (state.lineStyle === 'none') return;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(30, 41, 59, 0.42)';
+    ctx.lineWidth = Math.max(1, h * 0.004);
+    if (state.lineStyle === 'dotted') {
+      ctx.setLineDash([Math.max(2, h * 0.008), Math.max(2, h * 0.01)]);
+    }
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + w, y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  async function renderSheetToCanvas() {
+    await document.fonts.ready;
+    const dim = getSheetDimensionsMm();
+    // 300 DPI: 1 inch = 25.4mm => 300 / 25.4 = 11.8110236 px/mm
+    const pxPerMm = 300 / 25.4;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(dim.pageW * pxPerMm);
+    canvas.height = Math.round(dim.pageH * pxPerMm);
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const assets = {
+      bg: await loadImage(getActiveBgSrc()),
+      photo: await loadImage(state.showPhoto ? getPhotoSrc() : ''),
+      crest: await loadImage(state.showCrest ? state.crestSrc : '')
+    };
+
+    const marginPx = dim.margin * pxPerMm;
+    const gapPx = dim.gap * pxPerMm;
+    const labelWPx = dim.labelW * pxPerMm;
+    const labelHPx = dim.labelH * pxPerMm;
+
+    let idx = 0;
+    for (let r = 0; r < dim.rows; r++) {
+      for (let c = 0; c < dim.cols; c++) {
+        const lx = marginPx + c * (labelWPx + gapPx);
+        const ly = marginPx + r * (labelHPx + gapPx);
+        drawLabelToCanvas(ctx, lx, ly, labelWPx, labelHPx, getSubjectForIndex(idx), assets);
+
+        if (state.cutMarks) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(100, 116, 139, 0.55)';
+          ctx.lineWidth = Math.max(1, 0.25 * pxPerMm);
+          ctx.setLineDash([1.6 * pxPerMm, 1.2 * pxPerMm]);
+          ctx.strokeRect(lx - 1, ly - 1, labelWPx + 2, labelHPx + 2);
+          ctx.restore();
+        }
+        idx++;
+      }
+    }
+    return { canvas, dim };
+  }
+
+  async function exportSinglePng() {
+    try {
+      await document.fonts.ready;
+      const dim = getSheetDimensionsMm();
+      const targetW = 1400;
+      const targetH = Math.round(targetW * (dim.labelH / dim.labelW));
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, targetW, targetH);
+
+      const assets = {
+        bg: await loadImage(getActiveBgSrc()),
+        photo: await loadImage(state.showPhoto ? getPhotoSrc() : ''),
+        crest: await loadImage(state.showCrest ? state.crestSrc : '')
+      };
+      drawLabelToCanvas(ctx, 0, 0, targetW, targetH, getSubjectForIndex(0), assets);
+      triggerDownload(canvas.toDataURL('image/png'), `book-label-${safeSlug(state.fieldsData.name || 'student')}.png`);
+      showToast(t('toastExportedPng'));
+    } catch (err) {
+      console.error(err);
+      showToast(t('toastExportError'));
+    }
+  }
+
+  async function exportSheetPng() {
+    try {
+      const { canvas } = await renderSheetToCanvas();
+      triggerDownload(canvas.toDataURL('image/png'), `book-labels-A4-${safeSlug(state.fieldsData.name || 'sheet')}.png`);
+      showToast(t('toastExportedPng'));
+    } catch (err) {
+      console.error(err);
+      showToast(t('toastExportError'));
+    }
+  }
+
+  async function exportSheetPdf() {
+    try {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        window.print();
+        return;
+      }
+      const { canvas, dim } = await renderSheetToCanvas();
+      const imgData = canvas.toDataURL('image/jpeg', 0.96);
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({
+        orientation: state.orientation,
+        unit: 'mm',
+        format: 'a4',
+        compress: true
+      });
+      pdf.addImage(imgData, 'JPEG', 0, 0, dim.pageW, dim.pageH, undefined, 'FAST');
+      pdf.save(`book-labels-A4-${safeSlug(state.fieldsData.name || 'sheet')}.pdf`);
+      showToast(t('toastExportedPdf'));
+    } catch (err) {
+      console.error(err);
+      showToast(t('toastExportError'));
+    }
+  }
+
+  function safeSlug(str) {
+    return String(str).trim().replace(/[^\w\u0D80-\u0DFF-]+/g, '-').slice(0, 32) || 'label';
+  }
+
+  function triggerDownload(dataUrl, filename) {
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  // ==================== EVENT BINDINGS ====================
+  function bindEvents() {
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+          b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+        });
+        document.querySelectorAll('.tab-panel').forEach((p) => {
+          p.classList.toggle('active', p.id === `panel-${btn.dataset.tab}`);
+        });
+      });
+    });
+
+    // Language switch
+    const switchLang = (lang) => {
+      if (state.lang === lang) return;
+      state.lang = lang;
+      // Gently switch auto labels if still matching previous language defaults
+      state.fieldsConfig.forEach((f) => {
+        const def = JMC_FIELD_DEFAULTS.find((d) => d.key === f.key);
+        if (!def) return;
+        if (f.label === def.labelSi || f.label === def.labelEn) {
+          f.label = lang === 'si' ? def.labelSi : def.labelEn;
+        }
+      });
+      if (state.headerTitle === 'පොත් ලේබලය' && lang === 'en') state.headerTitle = 'BOOK LABEL';
+      if (state.headerTitle === 'BOOK LABEL' && lang === 'si') state.headerTitle = 'පොත් ලේබලය';
+      applyLanguage();
+      renderFieldConfigList();
+      syncControlsFromState();
+      renderPreview();
+    };
+    document.getElementById('langSiBtn').addEventListener('click', () => switchLang('si'));
+    document.getElementById('langEnBtn').addEventListener('click', () => switchLang('en'));
+
+    // View mode switch
+    document.getElementById('viewSheetBtn').addEventListener('click', () => {
+      state.viewMode = 'sheet';
+      syncControlsFromState();
+      fitZoom();
+    });
+    document.getElementById('viewSingleBtn').addEventListener('click', () => {
+      state.viewMode = 'single';
+      syncControlsFromState();
+      fitZoom();
+    });
+
+    // Topbar actions
+    document.getElementById('btnPrint').addEventListener('click', () => window.print());
+    document.getElementById('btnExportPng').addEventListener('click', exportSheetPng);
+    document.getElementById('btnExportPdf').addEventListener('click', exportSheetPdf);
+    document.getElementById('btnExportSinglePng').addEventListener('click', exportSinglePng);
+
+    // Zoom
+    document.getElementById('btnZoomIn').addEventListener('click', () => {
+      state.zoom = Math.min(1.6, +(state.zoom + 0.1).toFixed(2));
+      renderPreview();
+    });
+    document.getElementById('btnZoomOut').addEventListener('click', () => {
+      state.zoom = Math.max(0.25, +(state.zoom - 0.1).toFixed(2));
+      renderPreview();
+    });
+    document.getElementById('btnZoomFit').addEventListener('click', fitZoom);
+
+    // Header details
+    document.getElementById('inputHeaderTitle').addEventListener('input', (e) => {
+      state.headerTitle = e.target.value;
+      renderPreview();
+    });
+    document.getElementById('inputYearBadge').addEventListener('input', (e) => {
+      state.yearBadge = e.target.value;
+      renderPreview();
+    });
+    document.getElementById('toggleShowHeader').addEventListener('change', (e) => {
+      state.showHeader = e.target.checked;
+      renderPreview();
+    });
+
+    // Student fields
+    const fieldMap = {
+      inputName: 'name',
+      inputSchool: 'school',
+      inputGrade: 'grade',
+      inputYear: 'year',
+      inputSubject: 'subject',
+      inputRoll: 'roll',
+      inputPhone: 'phone',
+      inputTeacher: 'teacher'
+    };
+    Object.entries(fieldMap).forEach(([id, key]) => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        state.fieldsData[key] = e.target.value;
+        renderPreview();
+      });
+    });
+
+    document.getElementById('toggleShowEmptyFields').addEventListener('change', (e) => {
+      state.showEmptyFields = e.target.checked;
+      renderPreview();
+    });
+
+    // Batch subjects
+    document.getElementById('toggleBatchSubjects').addEventListener('change', (e) => {
+      state.batchMode = e.target.checked;
+      document.getElementById('batchSubjectsBox').style.display = state.batchMode ? 'flex' : 'none';
+      renderPreview();
+    });
+    document.getElementById('inputBatchSubjects').addEventListener('input', (e) => {
+      state.batchSubjects = e.target.value;
+      renderPreview();
+    });
+    document.getElementById('btnFillSubjectsSi').addEventListener('click', () => {
+      state.batchSubjects = JMC_SUBJECT_PRESETS.si.slice(0, state.cols * state.rows).join('\n');
+      document.getElementById('inputBatchSubjects').value = state.batchSubjects;
+      renderPreview();
+    });
+    document.getElementById('btnFillSubjectsEn').addEventListener('click', () => {
+      state.batchSubjects = JMC_SUBJECT_PRESETS.en.slice(0, state.cols * state.rows).join('\n');
+      document.getElementById('inputBatchSubjects').value = state.batchSubjects;
+      renderPreview();
+    });
+    document.getElementById('btnClearSubjects').addEventListener('click', () => {
+      state.batchSubjects = '';
+      document.getElementById('inputBatchSubjects').value = '';
+      renderPreview();
+    });
+
+    document.getElementById('btnResetFieldLabels').addEventListener('click', () => {
+      state.fieldsConfig = state.fieldsConfig.map((f) => {
+        const def = JMC_FIELD_DEFAULTS.find((d) => d.key === f.key);
+        return { ...f, label: def ? (state.lang === 'si' ? def.labelSi : def.labelEn) : f.label };
+      });
+      renderFieldConfigList();
+      renderPreview();
+    });
+
+    // Photo Controls
+    document.getElementById('toggleShowPhoto').addEventListener('change', (e) => {
+      state.showPhoto = e.target.checked;
+      renderPreview();
+    });
+    bindDropzone('photoDropzone', 'inputPhotoFile', (dataUrl, name) => {
+      state.photoSrc = dataUrl;
+      state.photoName = name;
+      state.showPhoto = true;
+      syncControlsFromState();
+      renderPreview();
+    });
+    document.getElementById('btnSamplePhoto').addEventListener('click', () => {
+      state.photoSrc = 'assets/sample-student.svg';
+      state.photoName = 'Sample Student';
+      state.showPhoto = true;
+      syncControlsFromState();
+      renderPreview();
+    });
+    document.getElementById('btnRemovePhoto').addEventListener('click', () => {
+      state.photoSrc = '';
+      state.photoName = '';
+      state.showPhoto = false;
+      syncControlsFromState();
+      renderPreview();
+    });
+    document.getElementById('selectPhotoShape').addEventListener('change', (e) => {
+      state.photoShape = e.target.value;
+      renderPreview();
+    });
+    bindRange('rangePhotoSize', 'valPhotoSize', 'photoSize', (v) => `${v}%`);
+    bindRange('rangePhotoZoom', 'valPhotoZoom', 'photoZoom', (v) => `${v}%`);
+    bindRange('rangePhotoX', 'valPhotoX', 'photoX', (v) => `${v}`);
+    bindRange('rangePhotoY', 'valPhotoY', 'photoY', (v) => `${v}`);
+    bindRange('rangePhotoBorderW', 'valPhotoBorderW', 'photoBorderWidth', (v) => `${v}`);
+    document.getElementById('inputPhotoBorderColor').addEventListener('input', (e) => {
+      state.photoBorderColor = e.target.value;
+      renderPreview();
+    });
+
+    // Crest Controls
+    document.getElementById('toggleShowCrest').addEventListener('change', (e) => {
+      state.showCrest = e.target.checked;
+      renderPreview();
+    });
+    bindDropzone('crestDropzone', 'inputCrestFile', (dataUrl, name) => {
+      state.crestSrc = dataUrl;
+      state.crestName = name;
+      state.showCrest = true;
+      syncControlsFromState();
+      renderPreview();
+    });
+    document.getElementById('btnSampleCrest').addEventListener('click', () => {
+      state.crestSrc = 'assets/sample-crest.svg';
+      state.crestName = 'Sample Crest';
+      state.showCrest = true;
+      syncControlsFromState();
+      renderPreview();
+    });
+    document.getElementById('btnRemoveCrest').addEventListener('click', () => {
+      state.crestSrc = '';
+      state.crestName = '';
+      state.showCrest = false;
+      syncControlsFromState();
+      renderPreview();
+    });
+
+    // Background image controls
+    bindDropzone('bgDropzone', 'inputBgFile', (dataUrl, name) => {
+      state.customBgSrc = dataUrl;
+      state.customBgName = name;
+      syncControlsFromState();
+      renderPreview();
+    });
+    document.getElementById('btnRemoveBg').addEventListener('click', () => {
+      state.customBgSrc = '';
+      state.customBgName = '';
+      syncControlsFromState();
+      renderPreview();
+    });
+    bindRange('rangeBgTint', 'valBgTint', 'bgTint', (v) => `${v}%`);
+    bindRange('rangeCardOpacity', 'valCardOpacity', 'cardOpacity', (v) => `${v}%`);
+
+    // Layout selector
+    document.querySelectorAll('#layoutGrid .layout-opt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.layout = btn.dataset.layout;
+        syncControlsFromState();
+        renderPreview();
+      });
+    });
+
+    // Color pickers
+    ['inputPrimaryColor', 'inputAccentColor', 'inputTextColor', 'inputCardBg', 'inputBorderColor'].forEach((id) => {
+      const key = id.replace('input', '');
+      const stateKey = key.charAt(0).toLowerCase() + key.slice(1);
+      document.getElementById(id).addEventListener('input', (e) => {
+        state[stateKey] = e.target.value;
+        renderPreview();
+      });
+    });
+
+    // Typography & Border
+    document.getElementById('selectFont').addEventListener('change', (e) => {
+      state.fontId = e.target.value;
+      renderPreview();
+    });
+    bindRange('rangeFontScale', 'valFontScale', 'fontScale', (v) => `${v}%`);
+    Object.keys(createDefaultState().sizes).forEach((k) => {
+      document.getElementById(`size_${k}`).addEventListener('input', (e) => {
+        state.sizes = { ...createDefaultState().sizes, ...state.sizes, [k]: Number(e.target.value) };
+        document.getElementById(`sizeVal_${k}`).textContent = `${e.target.value}%`;
+        renderPreview();
+      });
+    });
+    document.getElementById('selectLineStyle').addEventListener('change', (e) => {
+      state.lineStyle = e.target.value;
+      renderPreview();
+    });
+    document.getElementById('selectAlign').addEventListener('change', (e) => {
+      state.align = e.target.value;
+      renderPreview();
+    });
+    document.getElementById('selectBorderStyle').addEventListener('change', (e) => {
+      state.borderStyle = e.target.value;
+      renderPreview();
+    });
+    bindRange('rangeBorderWidth', 'valBorderWidth', 'borderWidth', (v) => `${v}`);
+    bindRange('rangeRadius', 'valRadius', 'radius', (v) => `${v}px`);
+
+    // Sheet settings
+    document.getElementById('selectOrientation').addEventListener('change', (e) => {
+      state.orientation = e.target.value;
+      fitZoom();
+    });
+    document.getElementById('selectGridPreset').addEventListener('change', (e) => {
+      const preset = JMC_GRID_PRESETS.find((g) => g.id === e.target.value);
+      state.gridPreset = e.target.value;
+      if (preset && preset.id !== 'custom') {
+        state.cols = preset.cols;
+        state.rows = preset.rows;
+        state.marginMm = preset.marginMm;
+        state.gapMm = preset.gapMm;
+      }
+      syncControlsFromState();
+      renderPreview();
+    });
+    ['inputCols', 'inputRows', 'inputMargin', 'inputGap'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        if (id === 'inputCols') state.cols = Math.max(1, Math.min(5, val || 1));
+        if (id === 'inputRows') state.rows = Math.max(1, Math.min(8, val || 1));
+        if (id === 'inputMargin') state.marginMm = Math.max(0, Math.min(25, val));
+        if (id === 'inputGap') state.gapMm = Math.max(0, Math.min(15, val));
+        state.gridPreset = 'custom';
+        document.getElementById('selectGridPreset').value = 'custom';
+        renderPreview();
+      });
+    });
+    document.getElementById('toggleCutMarks').addEventListener('change', (e) => {
+      state.cutMarks = e.target.checked;
+      renderPreview();
+    });
+
+    // Saved Presets
+    document.getElementById('btnSavePreset').addEventListener('click', () => {
+      const nameInput = document.getElementById('inputPresetName');
+      const name = nameInput.value.trim() || state.fieldsData.name.trim() || 'Book Label Design';
+      const list = loadPresets();
+      list.unshift({
+        name,
+        date: new Date().toLocaleDateString(),
+        data: JSON.parse(JSON.stringify(state))
+      });
+      savePresets(list.slice(0, 20));
+      nameInput.value = '';
+      renderPresetsList();
+      showToast(t('toastSaved'));
+    });
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      triggerDownload(url, `jmc-label-${safeSlug(state.fieldsData.name || 'design')}.json`);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    document.getElementById('inputImportJson').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const base = createDefaultState();
+          state = {
+            ...base,
+            ...parsed,
+            fieldsData: { ...base.fieldsData, ...(parsed.fieldsData || {}) },
+            fieldsConfig: parsed.fieldsConfig || base.fieldsConfig
+          };
+          applyLanguage();
+          renderFieldConfigList();
+          syncControlsFromState();
+          fitZoom();
+          showToast(t('toastLoaded'));
+        } catch {
+          showToast(t('toastExportError'));
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnResetAll').addEventListener('click', () => {
+      const keepLang = state.lang;
+      state = createDefaultState();
+      if (keepLang === 'en') {
+        state.lang = 'en';
+        state.headerTitle = 'BOOK LABEL';
+        state.fieldsConfig = JMC_FIELD_DEFAULTS.map((f) => ({ key: f.key, label: f.labelEn, visible: f.visible }));
+      }
+      localStorage.removeItem(STORAGE_KEY);
+      applyLanguage();
+      renderFieldConfigList();
+      syncControlsFromState();
+      fitZoom();
+      showToast(t('toastReset'));
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 960) fitZoom();
+    });
+  }
+
+  function bindRange(rangeId, badgeId, stateKey, format) {
+    document.getElementById(rangeId).addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      state[stateKey] = v;
+      document.getElementById(badgeId).textContent = format(v);
+      renderPreview();
+    });
+  }
+
+  // − / + buttons around every slider, and a reset for the text sizes.
+  function enhanceControls() {
+    document.querySelectorAll('input[type="range"]').forEach((input) => {
+      const row = document.createElement('div');
+      row.className = 'stepper';
+      input.before(row);
+      const button = (text, dir) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = text;
+        b.addEventListener('click', () => {
+          dir > 0 ? input.stepUp() : input.stepDown();
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        return b;
+      };
+      row.append(button('−', -1), input, button('+', 1));
+    });
+
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'btn btn-sm';
+    reset.textContent = 'අකුරු ප්‍රමාණ Reset';
+    reset.addEventListener('click', () => {
+      state.fontScale = 100;
+      state.sizes = createDefaultState().sizes;
+      syncControlsFromState();
+      renderPreview();
+    });
+    document.getElementById('size_other').closest('.field').append(reset);
+    window.addEventListener('beforeprint', renderNow);
+  }
+
+  // ==================== INIT ====================
+  function init() {
+    populateFonts();
+    enhanceControls();
+    renderColorPalettes();
+    applyLanguage();
+    renderFieldConfigList();
+    syncControlsFromState();
+    bindEvents();
+    renderPreview();
+    requestAnimationFrame(fitZoom);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
