@@ -1243,3 +1243,10 @@ input[type="color"] {
 /* Install button */
 #btnInstall[hidden] { display: none !important; }
 @media (max-width: 480px) { .topbar-actions { flex-wrap: wrap; } }
+
+/* More than one A4 page */
+.a4-sheet.extra { margin-top: 24px; }
+@media print {
+  .a4-sheet.extra { margin-top: 0 !important; }
+  #printSheetContainer .a4-sheet:not(:last-child) { break-after: page; page-break-after: always; }
+}

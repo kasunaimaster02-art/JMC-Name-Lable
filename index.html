@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Abhaya+Libre:wght@500;700;800&family=Fredoka:wght@500;600;700&family=Gemunu+Libre:wght@500;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=11" />
   <style id="dynamicPageRule">@page { size: A4 portrait; margin: 0; }</style>
 </head>
 <body>
@@ -435,11 +435,12 @@
             <div class="field-grid" style="margin-top:12px;">
               <div class="field full">
                 <label>රාමුවේ පළල <span class="field-value-badge" id="frameWVal">100%</span></label>
-                <input type="range" id="frameW" min="70" max="100" step="1" />
+                <input type="range" id="frameW" min="70" max="100" step="0.5" />
               </div>
               <div class="field full">
                 <label>රාමුවේ උස <span class="field-value-badge" id="frameHVal">100%</span></label>
-                <input type="range" id="frameH" min="60" max="100" step="1" />
+                <input type="range" id="frameH" min="60" max="100" step="0.5" />
+                <button type="button" class="btn" id="btnFrameEdge">✂ රාමුව කැපුම් ඉරටම ගන්න</button>
               </div>
               <div class="field full">
                 <label><span data-i18n="lblRadius">කොන් වටකුරු බව (Radius)</span> <span class="field-value-badge" id="valRadius">10px</span></label>
@@ -558,6 +559,19 @@
           <div class="section-card">
             <h2 class="section-title" data-i18n="secGrid">A4 කොළයේ සැකැස්ම</h2>
             <div class="field-grid">
+              <div class="field">
+                <label for="labelWcm">ලේබල් පළල (cm)</label>
+                <input type="number" id="labelWcm" min="2" max="29" step="0.1" inputmode="decimal" />
+              </div>
+              <div class="field">
+                <label for="labelHcm">ලේබල් උස (cm)</label>
+                <input type="number" id="labelHcm" min="1.5" max="29" step="0.1" inputmode="decimal" />
+              </div>
+              <div class="field full">
+                <label for="labelCount">ලේබල් කීයක් ඕනද? (හිස් නම් auto)</label>
+                <input type="number" id="labelCount" min="1" max="200" step="1" inputmode="numeric" placeholder="auto" />
+                <p class="hint-text" id="fitNote"></p>
+              </div>
               <div class="field full">
                 <label for="selectOrientation" data-i18n="lblOrientation">කොළයේ දිශාව</label>
                 <select id="selectOrientation">
@@ -651,7 +665,7 @@
           <button type="button" id="dragArtBtn">රූපය</button>
           <button type="button" id="dragTextBtn">විස්තර</button>
         </div>
-        <small class="app-version">v10</small>
+        <small class="app-version">v11</small>
       </div>
 
       <div class="stage-scroll" id="stageScroll">
@@ -677,10 +691,10 @@
 
   <!-- jsPDF for direct client-side print-ready PDF export (falls back cleanly to browser print) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-  <script src="assets-bundle.js?v=10"></script>
-  <script src="templates.js?v=10"></script>
-  <script src="themes-kids.js?v=10"></script>
-  <script src="app.js?v=10"></script>
-  <script src="pwa.js?v=10"></script>
+  <script src="assets-bundle.js?v=11"></script>
+  <script src="templates.js?v=11"></script>
+  <script src="themes-kids.js?v=11"></script>
+  <script src="app.js?v=11"></script>
+  <script src="pwa.js?v=11"></script>
 </body>
 </html>

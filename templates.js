@@ -167,6 +167,7 @@ const JMC_GRID_PRESETS = [
   { id: '2x5', labelEn: '10 / A4 (Standard)', labelSi: '10 / A4 (සම්මත)', cols: 2, rows: 5, gapMm: 3.5, marginMm: 6 },
   { id: '3x4', labelEn: '12 / A4 (Medium)', labelSi: '12 / A4 (මධ්‍යම)', cols: 3, rows: 4, gapMm: 3.5, marginMm: 6 },
   { id: '3x5', labelEn: '15 / A4 (Compact)', labelSi: '15 / A4 (කුඩා පොත්)', cols: 3, rows: 5, gapMm: 3, marginMm: 5 },
+  { id: 'size', labelEn: 'My own size', labelSi: 'මගේ ප්‍රමාණය (පළල × උස)', cols: 2, rows: 3, gapMm: 3, marginMm: 5 },
   { id: 'custom', labelEn: 'Custom Grid', labelSi: 'අභිරුචි', cols: 2, rows: 5, gapMm: 3.5, marginMm: 6 }
 ];
 

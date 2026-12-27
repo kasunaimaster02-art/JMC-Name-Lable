@@ -310,6 +310,9 @@
       pack: [],
       frameW: 100,
       frameH: 100,
+      labelWcm: 9,
+      labelHcm: 5,
+      labelCount: 0,
       sizes: { title: 100, name: 100, school: 100, grade: 100, subject: 100, other: 100 },
       lineStyle: 'dotted',
       align: 'left',
@@ -584,7 +587,7 @@
     if (!state.customBgSrc) {
       if (!getActiveTheme().stretch) return '';
       const g = frameGap();
-      return `object-fit:fill; left:${g.x}%; top:${g.y}%; width:${state.frameW}%; height:${state.frameH}%;`;
+      return `object-fit:fill; left:${g.x}%; top:${g.y}%; width:${frameSize().w}%; height:${frameSize().h}%;`;
     }
     const { zoom, x, y } = state.bg;
     return `object-position:${x}% ${y}%; transform:scale(${zoom / 100}); transform-origin:${x}% ${y}%;`;
@@ -593,7 +596,7 @@
   function paintBackground(ctx, img, x, y, w, h) {
     if (!state.customBgSrc && getActiveTheme().stretch) {
       const g = frameGap();
-      return ctx.drawImage(img, x + (w * g.x) / 100, y + (h * g.y) / 100, (w * state.frameW) / 100, (h * state.frameH) / 100);
+      return ctx.drawImage(img, x + (w * g.x) / 100, y + (h * g.y) / 100, (w * frameSize().w) / 100, (h * frameSize().h) / 100);
     }
     if (!state.customBgSrc) return drawImageCover(ctx, img, x, y, w, h);
     const { zoom, x: px, y: py } = state.bg;
@@ -644,9 +647,32 @@
     });
   }
 
+  // Largest frame size before the outer line passes the cut mark.
+  function frameMax() {
+    const theme = getActiveTheme();
+    const { labelW, labelH } = getSheetDimensionsMm();
+    const lines = frameLines(theme);
+    if (lines.length) {
+      const inset = Math.min(...lines.map((l) => l.inset));
+      return { w: 100 + (2 * inset * labelH) / labelW, h: 100 + 2 * inset };
+    }
+    // Inner offset of the outer line in the 980 x 530 frame artwork.
+    const px = { 'frame-corners': 17, 'frame-double': 9, 'frame-memphis': 20, 'frame-hexa': 15.5, 'frame-arcs': 16 }[theme.id];
+    if (theme.stretch && !state.customBgSrc && px && (state.borderStyle === 'none' || !(Number(state.borderWidth) > 0))) {
+      return { w: 100 / (1 - (2 * px) / 980), h: 100 / (1 - (2 * px) / 530) };
+    }
+    return { w: 100, h: 100 };
+  }
+
+  function frameSize() {
+    const max = frameMax();
+    return { w: Math.min(Number(state.frameW) || 100, max.w), h: Math.min(Number(state.frameH) || 100, max.h) };
+  }
+
   // Space left around the frame on each side, in % of the label width / height.
   function frameGap() {
-    return { x: (100 - (Number(state.frameW) || 100)) / 2, y: (100 - (Number(state.frameH) || 100)) / 2 };
+    const size = frameSize();
+    return { x: (100 - size.w) / 2, y: (100 - size.h) / 2 };
   }
 
   function getActiveFont() {
@@ -682,13 +708,42 @@
     const isLand = state.orientation === 'landscape';
     const pageW = isLand ? 297 : 210;
     const pageH = isLand ? 210 : 297;
+    if (state.gridPreset === 'size') {
+      // Own size: fit as many as possible, centred, keeping at least 4 mm for the printer edge.
+      const gap = Math.max(0, Number(state.gapMm) || 0);
+      const labelW = Math.min(pageW - 8, Math.max(20, (Number(state.labelWcm) || 9) * 10));
+      const labelH = Math.min(pageH - 8, Math.max(15, (Number(state.labelHcm) || 5) * 10));
+      const cols = Math.max(1, Math.floor((pageW - 8 + gap) / (labelW + gap) + 1e-6));
+      const rows = Math.max(1, Math.floor((pageH - 8 + gap) / (labelH + gap) + 1e-6));
+      const margin = (pageW - cols * labelW - (cols - 1) * gap) / 2;
+      const marginY = (pageH - rows * labelH - (rows - 1) * gap) / 2;
+      return { pageW, pageH, cols, rows, margin, marginY, gap, labelW, labelH };
+    }
     const cols = Math.max(1, Math.min(5, Number(state.cols) || 2));
     const rows = Math.max(1, Math.min(8, Number(state.rows) || 5));
     const margin = Math.max(0, Number(state.marginMm) || 0);
     const gap = Math.max(0, Number(state.gapMm) || 0);
     const labelW = (pageW - margin * 2 - gap * (cols - 1)) / cols;
     const labelH = (pageH - margin * 2 - gap * (rows - 1)) / rows;
-    return { pageW, pageH, cols, rows, margin, gap, labelW: Math.max(10, labelW), labelH: Math.max(10, labelH) };
+    return { pageW, pageH, cols, rows, margin, marginY: margin, gap, labelW: Math.max(10, labelW), labelH: Math.max(10, labelH) };
+  }
+
+  function fillCount() {
+    const dim = getSheetDimensionsMm();
+    return state.labelCount || dim.cols * dim.rows;
+  }
+
+  function subjectLines() {
+    return (state.batchSubjects || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  }
+
+  // How many labels to print: the number asked for, else every subject, else one full page.
+  function labelTotal(dim) {
+    const perPage = dim.cols * dim.rows;
+    const asked = Math.floor(Number(state.labelCount) || 0);
+    if (asked > 0) return Math.min(200, asked);
+    const subjects = state.batchMode ? subjectLines().length : 0;
+    return subjects > perPage ? Math.min(200, subjects) : perPage;
   }
 
   function getSubjectForIndex(idx) {
@@ -831,11 +886,11 @@
     ` : '';
 
     return `
-      <div class="book-label${hasArt() || state.customBgSrc ? ' has-art' : ''}${(theme.stretch && !state.customBgSrc) || theme.lines || state.borderStyle === 'double' ? ' framed' : ''}" style="background-color:${bgColor}; border-radius:${state.radius}px; font-family:${font.family};">
+      <div class="book-label${hasArt() || state.customBgSrc ? ' has-art' : ''}${(theme.stretch && !state.customBgSrc) || theme.lines || state.borderStyle === 'double' ? ' framed' : ''}" style="background-color:${bgColor}; border-radius:${frameGap().y < 0 ? 0 : state.radius}px; font-family:${font.family};">
         ${bgSrc ? `<img class="book-label-bg-img" src="${escapeHtml(bgSrc)}" alt="" style="${bgStyle()}" />` : ''}
         ${tintAlpha > 0 ? `<div class="book-label-tint" style="background:rgba(255,255,255,${tintAlpha.toFixed(2)});"></div>` : ''}
         ${artAt(artIndex) ? `<img class="book-label-art" src="${escapeHtml(resolveAsset(getArtSrc()))}" alt="" style="height:${state.art.size}%; left:${state.art.x}%; top:${state.art.y}%; opacity:${state.art.opacity / 100};" />` : ''}
-        <div class="book-label-inner" style="margin:${frameGap().y}cqh ${frameGap().x}cqw; width:${state.frameW}%; height:${state.frameH}%;">
+        <div class="book-label-inner" style="margin:${frameGap().y}cqh ${frameGap().x}cqw; width:${frameSize().w}%; height:${frameSize().h}%; flex:0 0 auto;">
           ${headerHtml}
           <div class="${bodyClass}">
             ${showPhotoHere ? `
@@ -873,17 +928,22 @@
     pageRule.textContent = `@page { size: A4 ${state.orientation}; margin: 0; }`;
 
     // Update size readout & toolbar
-    const total = dim.cols * dim.rows;
+    const total = labelTotal(dim);
+    const perPage = dim.cols * dim.rows;
+    const pages = Math.ceil(total / perPage);
     const sizeText = `${dim.labelW.toFixed(1)} × ${dim.labelH.toFixed(1)} mm`;
     document.getElementById('labelSizeReadout').textContent = sizeText;
     document.getElementById('stageMetaLabel').textContent =
-      `A4 ${state.orientation === 'landscape' ? 'Landscape' : 'Portrait'} · ${total} Labels (${sizeText})`;
+      `A4 ${state.orientation === 'landscape' ? 'Landscape' : 'Portrait'} · ${total} Labels · ${pages} Page${pages > 1 ? 's' : ''} (${sizeText})`;
+    document.getElementById('fitNote').textContent = `A4 එකකට ${perPage}යි · මුළු ලේබල් ${total} · පිටු ${pages}`;
+    syncSizeInputs();
+    syncFrameSliders();
 
     // Render A4 Sheet (always kept fresh so printing always works!)
     const sheet = document.getElementById('a4Sheet');
     sheet.classList.toggle('landscape', state.orientation === 'landscape');
     sheet.classList.toggle('cut-marks', !!state.cutMarks);
-    sheet.style.padding = `${dim.margin}mm`;
+    sheet.style.padding = `${dim.marginY}mm ${dim.margin}mm`;
     sheet.style.gap = `${dim.gap}mm`;
     sheet.style.gridTemplateColumns = `repeat(${dim.cols}, ${dim.labelW}mm)`;
     sheet.style.gridTemplateRows = `repeat(${dim.rows}, ${dim.labelH}mm)`;
@@ -905,7 +965,18 @@
         cells.append(built.get(key).cloneNode(true));
       }
     }
-    if (needSheet) sheet.replaceChildren(cells);
+    if (needSheet) {
+      document.querySelectorAll('.a4-sheet.extra').forEach((n) => n.remove());
+      const all = [...cells.children];
+      sheet.replaceChildren(...all.slice(0, perPage));
+      for (let p = 1; p < pages; p++) {
+        const page = sheet.cloneNode(false);
+        page.removeAttribute('id');
+        page.classList.add('extra');
+        page.append(...all.slice(p * perPage, (p + 1) * perPage));
+        sheet.parentNode.append(page);
+      }
+    }
 
     // Render Single Label Zoom preview
     const singleWrap = document.getElementById('singlePreviewWrap');
@@ -928,6 +999,8 @@
     // Apply preview zoom
     const scaleBox = document.getElementById('stageScaleBox');
     scaleBox.style.transform = `scale(${state.zoom})`;
+    // A scaled box keeps its full size in the layout, so take the unused height back.
+    scaleBox.style.marginBottom = `${-Math.max(0, scaleBox.offsetHeight * (1 - state.zoom))}px`;
     document.getElementById('zoomVal').textContent = `${Math.round(state.zoom * 100)}%`;
 
     persistState();
@@ -1418,7 +1491,7 @@
     const theme = getActiveTheme();
     const font = getActiveFont();
     const fontName = `'${font.id}', 'Noto Sans Sinhala', sans-serif`;
-    const radiusPx = Math.min(Math.min(w, h) * 0.25, (state.radius / 10) * (h * 0.045));
+    const radiusPx = frameGap().y < 0 ? 0 : Math.min(Math.min(w, h) * 0.25, (state.radius / 10) * (h * 0.045));
     const scaleFactor = (Number(state.fontScale) || 100) / 100;
 
     ctx.save();
@@ -1450,8 +1523,8 @@
     }
 
     const framed = (theme.stretch && !state.customBgSrc) || !!theme.lines || state.borderStyle === 'double';
-    const padX = w * ((framed ? 0.062 : 0.042) * (state.frameW / 100) + frameGap().x / 100);
-    const padY = h * ((framed ? 0.085 : 0.045) * (state.frameH / 100) + frameGap().y / 100);
+    const padX = w * ((framed ? 0.062 : 0.042) * (frameSize().w / 100) + frameGap().x / 100);
+    const padY = h * ((framed ? 0.085 : 0.045) * (frameSize().h / 100) + frameGap().y / 100);
     let curY = y + padY;
     const innerW = w - padX * 2;
     const gapY = h * 0.03;
@@ -1659,8 +1732,8 @@
     const bw = (Number(state.borderWidth) || 0) * (h / 320);
     const bx = x + (w * frameGap().x) / 100;
     const by = y + (h * frameGap().y) / 100;
-    const boxW = (w * state.frameW) / 100;
-    const boxH = (h * state.frameH) / 100;
+    const boxW = (w * frameSize().w) / 100;
+    const boxH = (h * frameSize().h) / 100;
     if (state.borderStyle !== 'none' && state.borderStyle !== 'double' && bw > 0) {
       ctx.save();
       ctx.strokeStyle = state.borderColor;
@@ -1698,7 +1771,7 @@
     ctx.restore();
   }
 
-  async function renderSheetToCanvas() {
+  async function renderSheetToCanvas(page = 0) {
     await document.fonts.ready;
     const dim = getSheetDimensionsMm();
     // 300 DPI: 1 inch = 25.4mm => 300 / 25.4 = 11.8110236 px/mm
@@ -1718,19 +1791,22 @@
     };
 
     const marginPx = dim.margin * pxPerMm;
+    const marginYPx = dim.marginY * pxPerMm;
     const gapPx = dim.gap * pxPerMm;
     const labelWPx = dim.labelW * pxPerMm;
     const labelHPx = dim.labelH * pxPerMm;
 
     const arts = [];
-    for (let i = 0; i < dim.rows * dim.cols; i++) arts.push(await artForExport(i));
+    const perPage = dim.cols * dim.rows;
+    const total = labelTotal(dim);
+    for (let i = page * perPage; i < total && i < (page + 1) * perPage; i++) arts.push(await artForExport(i));
 
-    let idx = 0;
+    let idx = page * perPage;
     for (let r = 0; r < dim.rows; r++) {
-      for (let c = 0; c < dim.cols; c++) {
+      for (let c = 0; c < dim.cols && idx < total; c++) {
         const lx = marginPx + c * (labelWPx + gapPx);
-        const ly = marginPx + r * (labelHPx + gapPx);
-        assets.art = arts[idx];
+        const ly = marginYPx + r * (labelHPx + gapPx);
+        assets.art = arts[idx - page * perPage];
         drawLabelToCanvas(ctx, lx, ly, labelWPx, labelHPx, getSubjectForIndex(idx), assets);
 
         if (state.cutMarks) {
@@ -1744,7 +1820,7 @@
         idx++;
       }
     }
-    return { canvas, dim };
+    return { canvas, dim, pages: Math.ceil(total / perPage) };
   }
 
   async function exportSinglePng() {
@@ -1777,8 +1853,12 @@
 
   async function exportSheetPng() {
     try {
-      const { canvas } = await renderSheetToCanvas();
-      triggerDownload(canvas.toDataURL('image/png'), `book-labels-A4-${safeSlug(state.fieldsData.name || 'sheet')}.png`);
+      let pages = 1;
+      for (let p = 0; p < pages; p++) {
+        const out = await renderSheetToCanvas(p);
+        pages = out.pages;
+        triggerDownload(out.canvas.toDataURL('image/png'), `book-labels-A4-${safeSlug(state.fieldsData.name || 'sheet')}${pages > 1 ? `-${p + 1}` : ''}.png`);
+      }
       showToast(t('toastExportedPng'));
     } catch (err) {
       console.error(err);
@@ -1792,7 +1872,7 @@
         window.print();
         return;
       }
-      const { canvas, dim } = await renderSheetToCanvas();
+      const { canvas, dim, pages } = await renderSheetToCanvas();
       const imgData = canvas.toDataURL('image/jpeg', 0.96);
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({
@@ -1802,6 +1882,11 @@
         compress: true
       });
       pdf.addImage(imgData, 'JPEG', 0, 0, dim.pageW, dim.pageH, undefined, 'FAST');
+      for (let p = 1; p < pages; p++) {
+        const next = await renderSheetToCanvas(p);
+        pdf.addPage('a4', state.orientation);
+        pdf.addImage(next.canvas.toDataURL('image/jpeg', 0.96), 'JPEG', 0, 0, dim.pageW, dim.pageH, undefined, 'FAST');
+      }
       pdf.save(`book-labels-A4-${safeSlug(state.fieldsData.name || 'sheet')}.pdf`);
       showToast(t('toastExportedPdf'));
     } catch (err) {
@@ -1937,12 +2022,12 @@
       renderPreview();
     });
     document.getElementById('btnFillSubjectsSi').addEventListener('click', () => {
-      state.batchSubjects = JMC_SUBJECT_PRESETS.si.slice(0, state.cols * state.rows).join('\n');
+      state.batchSubjects = JMC_SUBJECT_PRESETS.si.slice(0, fillCount()).join('\n');
       document.getElementById('inputBatchSubjects').value = state.batchSubjects;
       renderPreview();
     });
     document.getElementById('btnFillSubjectsEn').addEventListener('click', () => {
-      state.batchSubjects = JMC_SUBJECT_PRESETS.en.slice(0, state.cols * state.rows).join('\n');
+      state.batchSubjects = JMC_SUBJECT_PRESETS.en.slice(0, fillCount()).join('\n');
       document.getElementById('inputBatchSubjects').value = state.batchSubjects;
       renderPreview();
     });
@@ -2118,6 +2203,7 @@
     ['inputCols', 'inputRows', 'inputMargin', 'inputGap'].forEach((id) => {
       document.getElementById(id).addEventListener('input', (e) => {
         const val = Number(e.target.value);
+        if (state.gridPreset === 'size') Object.assign(state, { cols: getSheetDimensionsMm().cols, rows: getSheetDimensionsMm().rows, marginMm: 5 });
         if (id === 'inputCols') state.cols = Math.max(1, Math.min(5, val || 1));
         if (id === 'inputRows') state.rows = Math.max(1, Math.min(8, val || 1));
         if (id === 'inputMargin') state.marginMm = Math.max(0, Math.min(25, val));
@@ -2277,7 +2363,7 @@
 
   function updateTouch() {
     const on = dragTarget === 'text' || (dragTarget === 'art' && hasArt());
-    ['singleLabelMount', 'a4Sheet'].forEach((id) => {
+    ['singleLabelMount', 'printSheetContainer'].forEach((id) => {
       document.getElementById(id).style.touchAction = on ? 'none' : '';
     });
   }
@@ -2372,7 +2458,7 @@
 
     // Drag works on the single label and on any label in the A4 sheet.
     let drag = null;
-    ['singleLabelMount', 'a4Sheet'].forEach((id) => {
+    ['singleLabelMount', 'printSheetContainer'].forEach((id) => {
       const host = document.getElementById(id);
       host.addEventListener('pointerdown', (e) => {
         const label = e.target.closest('.book-label');
@@ -2412,11 +2498,40 @@
 
   const FRAME_KEYS = ['frameW', 'frameH'];
 
+  // The slider's top end is exactly on the cut mark.
+  function syncFrameSliders() {
+    const max = frameMax();
+    const size = frameSize();
+    [['frameW', max.w, size.w], ['frameH', max.h, size.h]].forEach(([id, top, value]) => {
+      const el = document.getElementById(id);
+      el.max = Math.ceil(top * 2) / 2;
+      el.value = value >= top ? el.max : value;
+      document.getElementById(`${id}Val`).textContent = value >= top && top > 100 ? 'කැපුම් ඉරට' : `${Math.round(value)}%`;
+    });
+  }
+
+  function syncSizeInputs() {
+    ['labelWcm', 'labelHcm', 'labelCount'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el !== document.activeElement) el.value = id === 'labelCount' ? state[id] || '' : state[id];
+    });
+    // With an own size, columns, rows and margin are worked out automatically.
+    const auto = state.gridPreset === 'size';
+    const dim = getSheetDimensionsMm();
+    const shown = { inputCols: auto ? dim.cols : state.cols, inputRows: auto ? dim.rows : state.rows, inputMargin: auto ? Math.round(dim.margin * 10) / 10 : state.marginMm };
+    Object.entries(shown).forEach(([id, v]) => {
+      const el = document.getElementById(id);
+      el.disabled = auto && id === 'inputMargin';
+      if (el !== document.activeElement) el.value = v;
+    });
+  }
+
   function syncExtraControls() {
     FRAME_KEYS.forEach((k) => {
       document.getElementById(k).value = state[k];
-      document.getElementById(`${k}Val`).textContent = `${state[k]}%`;
     });
+    syncFrameSliders();
+    syncSizeInputs();
     Object.entries(EXTRA_INPUTS).forEach(([id, key]) => {
       document.getElementById(id).value = state.fieldsData[key] || '';
       document.getElementById(id).placeholder = toEnglish(state.fieldsData[key.replace('En', '')]);
@@ -2433,7 +2548,36 @@
     renderPreview();
   }
 
+  function bindSizeControls() {
+    ['labelWcm', 'labelHcm'].forEach((id) => {
+      const el = document.getElementById(id);
+      const apply = () => {
+        const v = Number(el.value);
+        if (!(v >= (id === 'labelWcm' ? 2 : 1.5) && v <= 29)) return;
+        state[id] = v;
+        if (state.gridPreset !== 'size') Object.assign(state, { gridPreset: 'size', gapMm: 3 });
+        syncControlsFromState();
+        fitZoom();
+        renderPreview();
+      };
+      el.addEventListener('input', apply);
+      el.addEventListener('change', apply);
+      el.addEventListener('blur', syncSizeInputs);
+    });
+    document.getElementById('labelCount').addEventListener('input', (e) => {
+      state.labelCount = Math.max(0, Math.min(200, Math.floor(Number(e.target.value) || 0)));
+      renderPreview();
+    });
+    document.getElementById('btnFrameEdge').addEventListener('click', () => {
+      const max = frameMax();
+      Object.assign(state, { frameW: Math.ceil(max.w * 2) / 2, frameH: Math.ceil(max.h * 2) / 2 });
+      syncExtraControls();
+      renderPreview();
+    });
+  }
+
   function bindExtraControls() {
+    bindSizeControls();
     FRAME_KEYS.forEach((k) => {
       document.getElementById(k).addEventListener('input', (e) => {
         state[k] = Number(e.target.value);
