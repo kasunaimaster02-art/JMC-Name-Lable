@@ -1205,3 +1205,14 @@ input[type="color"] {
   .stage { overflow: hidden; }
   .stage-scroll { min-height: 0; }
 }
+
+/* Free picture layer under the text */
+.book-label-art { position: absolute; transform: translate(-50%, -50%); max-width: none; pointer-events: none; z-index: 2; }
+.book-label.has-art .bl-field-row { text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff, 0 0 7px #fff; }
+
+/* Print exactly one A4 page: phone-layout heights must not apply on paper. */
+@media print {
+  .workspace, .stage, .stage-scroll, .stage-scale-box { min-height: 0 !important; }
+  .a4-sheet { overflow: hidden; height: 296mm !important; min-height: 0 !important; }
+  .a4-sheet.landscape { height: 209mm !important; }
+}

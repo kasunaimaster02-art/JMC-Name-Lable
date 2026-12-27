@@ -146,7 +146,7 @@
                 <input type="text" id="inputSchool" />
               </div>
               <div class="field">
-                <label for="inputGrade" data-i18n="fldGrade">ශ්‍රේණිය / පන්තිය</label>
+                <label for="inputGrade" data-i18n="fldGrade">ශ්‍රේණිය</label>
                 <input type="text" id="inputGrade" />
               </div>
               <div class="field">
@@ -208,6 +208,45 @@
 
         <!-- TAB 2: IMAGES -->
         <section class="tab-panel" id="panel-images">
+          <div class="section-card">
+            <h2 class="section-title">අකුරු යටින් පින්තූරය (PNG / JPG)</h2>
+            <div class="dropzone" id="artDropzone">
+              <strong>පින්තූරයක් තෝරන්න</strong>
+              <small>තනි ලේබලය මත ඇඟිල්ලෙන් ඇදලා තැන හදන්න</small>
+              <input type="file" id="inputArtFile" accept="image/*" />
+            </div>
+            <div class="image-preview-strip">
+              <div class="meta"><strong id="artName"></strong></div>
+              <button type="button" class="btn btn-sm btn-danger" id="btnRemoveArt">ඉවත්</button>
+            </div>
+            <div class="field-grid">
+              <div class="field full">
+                <label>ප්‍රමාණය <span class="field-value-badge" id="artVal_size">0%</span></label>
+                <input type="range" id="art_size" min="20" max="200" step="2" />
+              </div>
+              <div class="field full">
+                <label>වම / දකුණ <span class="field-value-badge" id="artVal_x">0%</span></label>
+                <input type="range" id="art_x" min="0" max="100" step="1" />
+              </div>
+              <div class="field full">
+                <label>උඩ / පහළ <span class="field-value-badge" id="artVal_y">0%</span></label>
+                <input type="range" id="art_y" min="0" max="100" step="1" />
+              </div>
+              <div class="field full">
+                <label>පැහැදිලි බව <span class="field-value-badge" id="artVal_opacity">0%</span></label>
+                <input type="range" id="art_opacity" min="10" max="100" step="5" />
+              </div>
+              <div class="field full">
+                <label>වටේ line එකේ ඝනකම <span class="field-value-badge" id="artVal_line">4</span></label>
+                <input type="range" id="art_line" min="0" max="12" step="1" />
+              </div>
+              <div class="field full">
+                <label for="art_lineColor">Line එකේ පාට</label>
+                <input type="color" id="art_lineColor" style="width:100%;" />
+              </div>
+            </div>
+          </div>
+
           <div class="section-card">
             <h2 class="section-title" data-i18n="secStudentPhoto">ශිෂ්‍ය ඡායාරූපය</h2>
             <label class="toggle-row">

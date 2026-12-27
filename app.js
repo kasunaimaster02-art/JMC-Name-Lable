@@ -29,7 +29,7 @@
       secStudent: 'ශිෂ්‍ය තොරතුරු',
       fldName: 'නම',
       fldSchool: 'පාසල',
-      fldGrade: 'ශ්‍රේණිය / පන්තිය',
+      fldGrade: 'ශ්‍රේණිය',
       fldYear: 'වර්ෂය',
       fldSubject: 'විෂය',
       fldRoll: 'ඇතුළත් අංකය',
@@ -143,7 +143,7 @@
       secStudent: 'Student Details',
       fldName: 'Name',
       fldSchool: 'School',
-      fldGrade: 'Grade / Class',
+      fldGrade: 'Grade',
       fldYear: 'Year',
       fldSubject: 'Subject',
       fldRoll: 'Index / Roll No',
@@ -302,6 +302,7 @@
       radius: 10,
       fontId: 'Noto Sans Sinhala',
       fontScale: 100,
+      art: { src: '', name: '', size: 70, x: 80, y: 60, opacity: 100, line: 4, lineColor: '#ffffff' },
       sizes: { title: 100, name: 100, school: 100, grade: 100, subject: 100, other: 100 },
       lineStyle: 'dotted',
       align: 'left',
@@ -316,7 +317,19 @@
     };
   }
 
-  let state = loadState();
+  // Designs saved earlier still hold the old wording.
+  function updateWording(s) {
+    const fix = (text) => String(text || '')
+      .replace('ශ්‍රේණිය / පන්තිය', 'ශ්‍රේණිය')
+      .replace('Grade / Class', 'Grade')
+      .replace(/^ඉංග්‍රීසි$/gm, 'English');
+    s.fieldsConfig = s.fieldsConfig.map((f) => ({ ...f, label: fix(f.label) }));
+    s.fieldsData = { ...s.fieldsData, subject: fix(s.fieldsData.subject) };
+    s.batchSubjects = fix(s.batchSubjects);
+    return s;
+  }
+
+  let state = updateWording(loadState());
   const imageCache = new Map();
 
   // ==================== UTILITIES ====================
@@ -330,6 +343,7 @@
         ...base,
         ...parsed,
         fieldsData: { ...base.fieldsData, ...(parsed.fieldsData || {}) },
+        art: { ...base.art, ...(parsed.art || {}) },
         fieldsConfig: Array.isArray(parsed.fieldsConfig) && parsed.fieldsConfig.length
           ? parsed.fieldsConfig
           : base.fieldsConfig
@@ -368,16 +382,31 @@
     return JMC_THEMES.find((x) => x.id === state.themeId) || JMC_THEMES[0];
   }
 
+  const blobUrls = new Map();
+  function toShortUrl(src) {
+    if (!src.startsWith('data:')) return src;
+    if (!blobUrls.has(src)) {
+      const comma = src.indexOf(',');
+      const meta = src.slice(5, comma);
+      const data = src.slice(comma + 1);
+      const body = meta.endsWith(';base64')
+        ? Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0))
+        : decodeURIComponent(data);
+      blobUrls.set(src, URL.createObjectURL(new Blob([body], { type: meta.split(';')[0] })));
+    }
+    return blobUrls.get(src);
+  }
+
   function resolveAsset(src) {
     if (!src) return '';
     if (window.JMC_ASSET_URIS && window.JMC_ASSET_URIS[src]) {
-      return window.JMC_ASSET_URIS[src];
+      return toShortUrl(window.JMC_ASSET_URIS[src]);
     }
-    return src;
+    return toShortUrl(src);
   }
 
   function getActiveBgSrc() {
-    if (state.customBgSrc) return state.customBgSrc;
+    if (state.customBgSrc) return resolveAsset(state.customBgSrc);
     return resolveAsset(getActiveTheme().bgImage || '');
   }
 
@@ -402,6 +431,49 @@
     const need = sizes.reduce((a, b) => a + b * 1.48, 0);
     const fit = need > room ? room / need : 1;
     return sizes.map((v) => v * fit);
+  }
+
+  // Outline that follows the shape of the picture (transparent PNG), baked once and cached.
+  let artCache = { key: '', url: '', img: null };
+
+  function getArtSrc() {
+    const { src, line = 4, lineColor = '#ffffff' } = state.art;
+    if (!src || !line) return src;
+    const key = `${line}|${lineColor}|${src}`;
+    if (artCache.key === key) return artCache.url || src;
+    if (!artCache.img || artCache.img.dataset.src !== src) {
+      const img = new Image();
+      img.dataset.src = src;
+      img.onload = () => renderPreview();
+      img.src = resolveAsset(src);
+      artCache = { key: '', url: '', img };
+    }
+    const img = artCache.img;
+    if (!img.complete || !img.naturalWidth) return src;
+
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const r = Math.max(1, Math.round((Math.max(w, h) * line) / 400));
+    const shape = document.createElement('canvas');
+    shape.width = w;
+    shape.height = h;
+    const sctx = shape.getContext('2d');
+    sctx.drawImage(img, 0, 0);
+    sctx.globalCompositeOperation = 'source-in';
+    sctx.fillStyle = lineColor;
+    sctx.fillRect(0, 0, w, h);
+
+    const out = document.createElement('canvas');
+    out.width = w + r * 2;
+    out.height = h + r * 2;
+    const ctx = out.getContext('2d');
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * Math.PI * 2;
+      ctx.drawImage(shape, r + Math.cos(a) * r, r + Math.sin(a) * r);
+    }
+    ctx.drawImage(img, r, r);
+    artCache = { key, url: out.toDataURL('image/png'), img };
+    return artCache.url;
   }
 
   function getActiveFont() {
@@ -526,9 +598,10 @@
     ` : '';
 
     return `
-      <div class="book-label" style="background-color:${bgColor}; border-radius:${state.radius}px; font-family:${font.family};">
+      <div class="book-label${state.art.src ? ' has-art' : ''}" style="background-color:${bgColor}; border-radius:${state.radius}px; font-family:${font.family};">
         ${bgSrc ? `<img class="book-label-bg-img" src="${escapeHtml(bgSrc)}" alt="" />` : ''}
         ${tintAlpha > 0 ? `<div class="book-label-tint" style="background:rgba(255,255,255,${tintAlpha.toFixed(2)});"></div>` : ''}
+        ${state.art.src ? `<img class="book-label-art" src="${escapeHtml(resolveAsset(getArtSrc()))}" alt="" style="height:${state.art.size}%; left:${state.art.x}%; top:${state.art.y}%; opacity:${state.art.opacity / 100};" />` : ''}
         <div class="book-label-inner">
           ${headerHtml}
           <div class="${bodyClass}">
@@ -579,12 +652,21 @@
     sheet.style.gridTemplateColumns = `repeat(${dim.cols}, ${dim.labelW}mm)`;
     sheet.style.gridTemplateRows = `repeat(${dim.rows}, ${dim.labelH}mm)`;
 
-    let cellsHtml = '';
+    const built = new Map();
+    const cells = document.createDocumentFragment();
     for (let i = 0; i < total; i++) {
       const subj = getSubjectForIndex(i);
-      cellsHtml += `<div class="label-cell">${buildLabelMarkup(subj)}</div>`;
+      if (!built.has(subj)) {
+        const cell = document.createElement('div');
+        cell.className = 'label-cell';
+        cell.innerHTML = buildLabelMarkup(subj);
+        built.set(subj, cell);
+        cells.append(cell);
+      } else {
+        cells.append(built.get(subj).cloneNode(true));
+      }
     }
-    sheet.innerHTML = cellsHtml;
+    sheet.replaceChildren(cells);
 
     // Render Single Label Zoom preview
     const singleWrap = document.getElementById('singlePreviewWrap');
@@ -670,7 +752,7 @@
         state.accentColor = theme.accent;
         state.textColor = theme.textColor;
         state.cardBg = theme.cardBg;
-        state.cardOpacity = Math.round(theme.cardOpacity * 100);
+        state.cardOpacity = state.art.src ? 0 : Math.round(theme.cardOpacity * 100);
         state.borderColor = theme.borderColor;
         state.photoBorderColor = theme.photoBorder;
         syncControlsFromState();
@@ -829,6 +911,8 @@
       document.getElementById(`sizeVal_${k}`).textContent = `${v}%`;
     });
 
+    syncArtControls();
+
     // Sheet
     document.getElementById('selectOrientation').value = state.orientation;
     document.getElementById('selectGridPreset').value = state.gridPreset;
@@ -871,9 +955,26 @@
     });
   }
 
+  // Phone photos are several MB. Shrink them once so every redraw stays light.
   function readImageFile(file, callback) {
     const reader = new FileReader();
-    reader.onload = () => callback(reader.result, file.name);
+    reader.onload = () => {
+      const original = reader.result;
+      if (file.type === 'image/svg+xml') return callback(original, file.name);
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+        if (scale === 1 && original.length < 600000) return callback(original, file.name);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const type = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+        callback(canvas.toDataURL(type, 0.88), file.name);
+      };
+      img.onerror = () => showToast(t('toastExportError'));
+      img.src = original;
+    };
     reader.readAsDataURL(file);
   }
 
@@ -927,6 +1028,8 @@
           fieldsData: { ...base.fieldsData, ...(item.data.fieldsData || {}) },
           fieldsConfig: item.data.fieldsConfig || base.fieldsConfig
         };
+        state.art = { ...createDefaultState().art, ...state.art };
+        updateWording(state);
         applyLanguage();
         renderFieldConfigList();
         syncControlsFromState();
@@ -1017,11 +1120,24 @@
     ctx.drawImage(img, x + (w - drawW) / 2, y + (h - drawH) / 2, drawW, drawH);
   }
 
+  // White outline so letters stay readable on top of a picture.
+  function inkText(ctx, text, x, y) {
+    if (state.art.src && ctx.fillStyle !== '#ffffff') {
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = parseFloat(ctx.font.match(/([\d.]+)px/)[1]) * 0.22;
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeText(text, x, y);
+      ctx.restore();
+    }
+    ctx.fillText(text, x, y);
+  }
+
   function drawTruncatedText(ctx, text, x, y, maxW) {
     if (!text) return;
     let out = String(text);
     if (ctx.measureText(out).width <= maxW) {
-      ctx.fillText(out, x, y);
+      inkText(ctx, out, x, y);
       return;
     }
     // Try gentle font scaling down to 76% before truncating
@@ -1033,7 +1149,7 @@
       const newPx = basePx * ratio;
       ctx.font = origFont.replace(match[0], `${newPx}px`);
       if (ctx.measureText(out).width <= maxW) {
-        ctx.fillText(out, x, y);
+        inkText(ctx, out, x, y);
         ctx.font = origFont;
         return;
       }
@@ -1041,7 +1157,7 @@
     while (out.length > 1 && ctx.measureText(out + '…').width > maxW) {
       out = out.slice(0, -1);
     }
-    ctx.fillText(out + '…', x, y);
+    inkText(ctx, out + '…', x, y);
     ctx.font = origFont;
   }
 
@@ -1069,6 +1185,15 @@
     if (tintAlpha > 0) {
       ctx.fillStyle = `rgba(255,255,255,${tintAlpha})`;
       ctx.fillRect(x, y, w, h);
+    }
+
+    if (assets.art) {
+      const ah = h * (state.art.size / 100);
+      const aw = ah * ((assets.art.naturalWidth || 1) / (assets.art.naturalHeight || 1));
+      ctx.save();
+      ctx.globalAlpha = state.art.opacity / 100;
+      ctx.drawImage(assets.art, x + w * (state.art.x / 100) - aw / 2, y + h * (state.art.y / 100) - ah / 2, aw, ah);
+      ctx.restore();
     }
 
     const padX = w * 0.042;
@@ -1241,7 +1366,7 @@
         ctx.fillStyle = state.primaryColor;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText(labelText, startX, ry);
+        inkText(ctx, labelText, startX, ry);
 
         const vx = startX + lblW + gapText;
         const vw = Math.max(10, startX + totalW - vx);
@@ -1257,7 +1382,7 @@
         ctx.fillStyle = state.primaryColor;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText(labelText, lx, ry);
+        inkText(ctx, labelText, lx, ry);
 
         const vx = lx + lblW + gapText;
         const vw = Math.max(10, fieldsX + fieldsW - fPadX - vx);
@@ -1326,6 +1451,7 @@
     const assets = {
       bg: await loadImage(getActiveBgSrc()),
       photo: await loadImage(state.showPhoto ? getPhotoSrc() : ''),
+      art: await loadImage(getArtSrc()),
       crest: await loadImage(state.showCrest ? state.crestSrc : '')
     };
 
@@ -1371,6 +1497,7 @@
       const assets = {
         bg: await loadImage(getActiveBgSrc()),
         photo: await loadImage(state.showPhoto ? getPhotoSrc() : ''),
+        art: await loadImage(getArtSrc()),
         crest: await loadImage(state.showCrest ? state.crestSrc : '')
       };
       drawLabelToCanvas(ctx, 0, 0, targetW, targetH, getSubjectForIndex(0), assets);
@@ -1769,6 +1896,8 @@
             fieldsData: { ...base.fieldsData, ...(parsed.fieldsData || {}) },
             fieldsConfig: parsed.fieldsConfig || base.fieldsConfig
           };
+          state.art = { ...createDefaultState().art, ...state.art };
+          updateWording(state);
           applyLanguage();
           renderFieldConfigList();
           syncControlsFromState();
@@ -1845,10 +1974,75 @@
     window.addEventListener('beforeprint', renderNow);
   }
 
+  // Free picture layer under the text: upload, sliders, and drag on the single preview.
+  const ART_KEYS = ['size', 'x', 'y', 'opacity', 'line'];
+
+  function syncArtControls() {
+    ART_KEYS.forEach((k) => {
+      document.getElementById(`art_${k}`).value = state.art[k];
+      document.getElementById(`artVal_${k}`).textContent = `${Math.round(state.art[k])}${k === 'line' ? '' : '%'}`;
+    });
+    document.getElementById('art_lineColor').value = state.art.lineColor || '#ffffff';
+    document.getElementById('artName').textContent = state.art.name || 'පින්තූරයක් නැත';
+    document.getElementById('singleLabelMount').style.touchAction = state.art.src ? 'none' : '';
+  }
+
+  function bindArtLayer() {
+    bindDropzone('artDropzone', 'inputArtFile', (dataUrl, name) => {
+      if (!state.art.src) {
+        state.art.before = { cardOpacity: state.cardOpacity, showPhoto: state.showPhoto };
+        state.cardOpacity = 0;
+        state.showPhoto = false;
+      }
+      Object.assign(state.art, { src: dataUrl, name });
+      state.viewMode = 'single';
+      syncControlsFromState();
+      fitZoom();
+    });
+    document.getElementById('btnRemoveArt').addEventListener('click', () => {
+      Object.assign(state, state.art.before || {});
+      state.art = createDefaultState().art;
+      syncControlsFromState();
+      renderPreview();
+    });
+    ART_KEYS.forEach((k) => {
+      document.getElementById(`art_${k}`).addEventListener('input', (e) => {
+        state.art[k] = Number(e.target.value);
+        syncArtControls();
+        renderPreview();
+      });
+    });
+
+    document.getElementById('art_lineColor').addEventListener('input', (e) => {
+      state.art.lineColor = e.target.value;
+      renderPreview();
+    });
+
+    const mount = document.getElementById('singleLabelMount');
+    let drag = null;
+    mount.addEventListener('pointerdown', (e) => {
+      if (!state.art.src) return;
+      e.preventDefault();
+      mount.setPointerCapture(e.pointerId);
+      drag = { px: e.clientX, py: e.clientY, x: state.art.x, y: state.art.y };
+    });
+    mount.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const box = mount.getBoundingClientRect();
+      const clamp = (v) => Math.round(Math.max(0, Math.min(100, v)));
+      state.art.x = clamp(drag.x + ((e.clientX - drag.px) / box.width) * 100);
+      state.art.y = clamp(drag.y + ((e.clientY - drag.py) / box.height) * 100);
+      syncArtControls();
+      renderPreview();
+    });
+    ['pointerup', 'pointercancel'].forEach((n) => mount.addEventListener(n, () => { drag = null; }));
+  }
+
   // ==================== INIT ====================
   function init() {
     populateFonts();
     enhanceControls();
+    bindArtLayer();
     renderColorPalettes();
     applyLanguage();
     renderFieldConfigList();
