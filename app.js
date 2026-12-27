@@ -308,6 +308,8 @@
       text: { x: 0, y: 0, w: 100 },
       bg: { zoom: 100, x: 50, y: 50 },
       pack: [],
+      frameW: 100,
+      frameH: 100,
       sizes: { title: 100, name: 100, school: 100, grade: 100, subject: 100, other: 100 },
       lineStyle: 'dotted',
       align: 'left',
@@ -436,7 +438,8 @@
     const n = fields.length;
     const base = (n <= 3 ? 6.4 : n === 4 ? 5.6 : n === 5 ? 4.9 : 4.35) * ((Number(state.fontScale) || 100) / 100);
     const sizes = fields.map((f) => base * sizeOf(f.key));
-    let room = state.showHeader ? 62 : 80;
+    // A smaller frame leaves less height for the rows.
+    let room = (state.showHeader ? 56 : 74) - (100 - (Number(state.frameH) || 100));
     if (state.layout === 'top' && state.showPhoto) room *= 0.55;
     const need = sizes.reduce((a, b) => a + b * 1.48, 0);
     const fit = need > room ? room / need : 1;
@@ -578,13 +581,20 @@
   }
 
   function bgStyle() {
-    if (!state.customBgSrc) return getActiveTheme().stretch ? 'object-fit:fill;' : '';
+    if (!state.customBgSrc) {
+      if (!getActiveTheme().stretch) return '';
+      const g = frameGap();
+      return `object-fit:fill; left:${g.x}%; top:${g.y}%; width:${state.frameW}%; height:${state.frameH}%;`;
+    }
     const { zoom, x, y } = state.bg;
     return `object-position:${x}% ${y}%; transform:scale(${zoom / 100}); transform-origin:${x}% ${y}%;`;
   }
 
   function paintBackground(ctx, img, x, y, w, h) {
-    if (!state.customBgSrc && getActiveTheme().stretch) return ctx.drawImage(img, x, y, w, h);
+    if (!state.customBgSrc && getActiveTheme().stretch) {
+      const g = frameGap();
+      return ctx.drawImage(img, x + (w * g.x) / 100, y + (h * g.y) / 100, (w * state.frameW) / 100, (h * state.frameH) / 100);
+    }
     if (!state.customBgSrc) return drawImageCover(ctx, img, x, y, w, h);
     const { zoom, x: px, y: py } = state.bg;
     const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
@@ -611,13 +621,15 @@
   }
 
   function frameLinesHtml(theme) {
-    return frameLines(theme).map((l) => `<div class="book-label-line" style="inset:${l.inset}cqh; border:${l.width}cqh ${l.style} ${state.borderColor}; border-radius:${l.radius}cqh;"></div>`).join('');
+    return frameLines(theme).map((l) => `<div class="book-label-line" style="inset:calc(${frameGap().y}cqh + ${l.inset}cqh) calc(${frameGap().x}cqw + ${l.inset}cqh); border:${l.width}cqh ${l.style} ${state.borderColor}; border-radius:${l.radius}cqh;"></div>`).join('');
   }
 
   function paintFrameLines(ctx, theme, x, y, w, h) {
     const u = h / 100;
     frameLines(theme).forEach((l) => {
       const at = (l.inset + l.width / 2) * u;
+      const gx = (w * frameGap().x) / 100;
+      const gy = (h * frameGap().y) / 100;
       ctx.save();
       ctx.strokeStyle = state.borderColor;
       ctx.lineWidth = l.width * u;
@@ -626,10 +638,15 @@
         ctx.lineCap = 'round';
         ctx.setLineDash([0, l.width * u * 2.2]);
       }
-      traceRoundedRect(ctx, x + at, y + at, w - at * 2, h - at * 2, Math.max(0, l.radius - l.width / 2) * u);
+      traceRoundedRect(ctx, x + gx + at, y + gy + at, w - gx * 2 - at * 2, h - gy * 2 - at * 2, Math.max(0, l.radius - l.width / 2) * u);
       ctx.stroke();
       ctx.restore();
     });
+  }
+
+  // Space left around the frame on each side, in % of the label width / height.
+  function frameGap() {
+    return { x: (100 - (Number(state.frameW) || 100)) / 2, y: (100 - (Number(state.frameH) || 100)) / 2 };
   }
 
   function getActiveFont() {
@@ -818,7 +835,7 @@
         ${bgSrc ? `<img class="book-label-bg-img" src="${escapeHtml(bgSrc)}" alt="" style="${bgStyle()}" />` : ''}
         ${tintAlpha > 0 ? `<div class="book-label-tint" style="background:rgba(255,255,255,${tintAlpha.toFixed(2)});"></div>` : ''}
         ${artAt(artIndex) ? `<img class="book-label-art" src="${escapeHtml(resolveAsset(getArtSrc()))}" alt="" style="height:${state.art.size}%; left:${state.art.x}%; top:${state.art.y}%; opacity:${state.art.opacity / 100};" />` : ''}
-        <div class="book-label-inner">
+        <div class="book-label-inner" style="margin:${frameGap().y}cqh ${frameGap().x}cqw; width:${state.frameW}%; height:${state.frameH}%;">
           ${headerHtml}
           <div class="${bodyClass}">
             ${showPhotoHere ? `
@@ -831,7 +848,7 @@
             </div>
           </div>
         </div>
-        <div class="book-label-border" style="border:${borderCss}; border-radius:${state.radius}px;"></div>
+        <div class="book-label-border" style="inset:${frameGap().y}cqh ${frameGap().x}cqw; border:${borderCss}; border-radius:${state.radius}px;"></div>
         ${frameLinesHtml(theme)}
       </div>
     `;
@@ -1432,8 +1449,8 @@
     }
 
     const framed = (theme.stretch && !state.customBgSrc) || !!theme.lines || state.borderStyle === 'double';
-    const padX = w * (framed ? 0.062 : 0.042);
-    const padY = h * (framed ? 0.085 : 0.045);
+    const padX = w * ((framed ? 0.062 : 0.042) * (state.frameW / 100) + frameGap().x / 100);
+    const padY = h * ((framed ? 0.085 : 0.045) * (state.frameH / 100) + frameGap().y / 100);
     let curY = y + padY;
     const innerW = w - padX * 2;
     const gapY = h * 0.03;
@@ -1639,6 +1656,10 @@
 
     // Outer label border
     const bw = (Number(state.borderWidth) || 0) * (h / 320);
+    const bx = x + (w * frameGap().x) / 100;
+    const by = y + (h * frameGap().y) / 100;
+    const boxW = (w * state.frameW) / 100;
+    const boxH = (h * state.frameH) / 100;
     if (state.borderStyle !== 'none' && state.borderStyle !== 'double' && bw > 0) {
       ctx.save();
       ctx.strokeStyle = state.borderColor;
@@ -1647,13 +1668,13 @@
         ctx.setLineDash([bw * 3.5, bw * 2.5]);
       }
       if (state.borderStyle === 'double') {
-        traceRoundedRect(ctx, x + bw / 2, y + bw / 2, w - bw, h - bw, radiusPx);
+        traceRoundedRect(ctx, bx + bw / 2, by + bw / 2, boxW - bw, boxH - bw, radiusPx);
         ctx.stroke();
         ctx.lineWidth = Math.max(1, bw * 0.6);
-        traceRoundedRect(ctx, x + bw * 2.4, y + bw * 2.4, w - bw * 4.8, h - bw * 4.8, Math.max(0, radiusPx - bw * 1.5));
+        traceRoundedRect(ctx, bx + bw * 2.4, by + bw * 2.4, boxW - bw * 4.8, boxH - bw * 4.8, Math.max(0, radiusPx - bw * 1.5));
         ctx.stroke();
       } else {
-        traceRoundedRect(ctx, x + bw / 2, y + bw / 2, w - bw, h - bw, radiusPx);
+        traceRoundedRect(ctx, bx + bw / 2, by + bw / 2, boxW - bw, boxH - bw, radiusPx);
         ctx.stroke();
       }
       ctx.restore();
@@ -2206,6 +2227,13 @@
         return b;
       };
       row.append(button('−', -1), input, button('+', 1));
+      // If the page starts scrolling instead, put the old value back.
+      let before = input.value;
+      input.addEventListener('pointerdown', () => { before = input.value; });
+      input.addEventListener('pointercancel', () => {
+        input.value = before;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
     });
 
     const reset = document.createElement('button');
@@ -2376,7 +2404,13 @@
     document.getElementById('inputSchoolEn').placeholder = toEnglish(state.fieldsData.school);
   }
 
+  const FRAME_KEYS = ['frameW', 'frameH'];
+
   function syncExtraControls() {
+    FRAME_KEYS.forEach((k) => {
+      document.getElementById(k).value = state[k];
+      document.getElementById(`${k}Val`).textContent = `${state[k]}%`;
+    });
     Object.entries(EXTRA_INPUTS).forEach(([id, key]) => {
       document.getElementById(id).value = state.fieldsData[key] || '';
       document.getElementById(id).placeholder = toEnglish(state.fieldsData[key.replace('En', '')]);
@@ -2394,6 +2428,13 @@
   }
 
   function bindExtraControls() {
+    FRAME_KEYS.forEach((k) => {
+      document.getElementById(k).addEventListener('input', (e) => {
+        state[k] = Number(e.target.value);
+        syncExtraControls();
+        renderPreview();
+      });
+    });
     document.getElementById('btnBlackSingle').addEventListener('click', () => blackFrame('solid'));
     document.getElementById('btnBlackDouble').addEventListener('click', () => blackFrame('double'));
     Object.entries(EXTRA_INPUTS).forEach(([id, key]) => {
