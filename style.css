@@ -1223,3 +1223,10 @@ input[type="color"] {
   .drag-bar[data-drag="text"] ~ .stage-scroll .bl-fields { outline: 2px dashed var(--brand); outline-offset: 1px; cursor: move; }
   #singleLabelMount .book-label { cursor: move; }
 }
+
+.theme-groups { display: flex; margin-bottom: 10px; }
+.theme-groups button { flex: 1; }
+.book-label.framed .book-label-inner { padding: 8.5cqh 6.2cqw; }
+.book-label-line { position: absolute; pointer-events: none; z-index: 4; }
+.theme-thumb { position: relative; }
+.theme-thumb i { position: absolute; border-radius: 8px; }

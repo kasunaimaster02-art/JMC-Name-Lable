@@ -307,6 +307,7 @@
       art: { src: '', name: '', size: 70, x: 80, y: 60, opacity: 100, line: 3, lineColor: '#1e293b', cut: 0 },
       text: { x: 0, y: 0, w: 100 },
       bg: { zoom: 100, x: 50, y: 50 },
+      pack: [],
       sizes: { title: 100, name: 100, school: 100, grade: 100, subject: 100, other: 100 },
       lineStyle: 'dotted',
       align: 'left',
@@ -442,8 +443,40 @@
     return sizes.map((v) => v * fit);
   }
 
-  // Outline that follows the shape of the picture (transparent PNG), baked once and cached.
-  let artCache = { key: '', url: '', img: null };
+  // Several stickers give each label its own picture; otherwise one picture repeats.
+  let artIndex = 0;
+  const artImages = new Map();
+  const artDone = new Map();
+
+  function artAt(i) {
+    return state.pack.length ? state.pack[i % state.pack.length] : state.art.src;
+  }
+
+  function hasArt() {
+    return !!artAt(0);
+  }
+
+  function artImage(src) {
+    let img = artImages.get(src);
+    if (!img) {
+      img = new Image();
+      img.ready = new Promise((resolve) => {
+        img.onload = () => { resolve(); renderPreview(); };
+        img.onerror = resolve;
+      });
+      img.src = resolveAsset(src);
+      artImages.set(src, img);
+    }
+    return img;
+  }
+
+  async function artForExport(i) {
+    const src = artAt(i);
+    if (!src) return null;
+    await artImage(src).ready;
+    artIndex = i;
+    return loadImage(getArtSrc());
+  }
 
   // Erase a plain background: spread inwards from the edges over similar colours, then crop.
   function cutBackground(img, strength) {
@@ -501,18 +534,12 @@
   }
 
   function getArtSrc() {
-    const { src, line = 4, lineColor = '#ffffff', cut = 0 } = state.art;
+    const src = artAt(artIndex);
+    const { line = 3, lineColor = '#1e293b', cut = 0 } = state.art;
     if (!src || (!line && !cut)) return src;
     const key = `${line}|${lineColor}|${cut}|${src}`;
-    if (artCache.key === key) return artCache.url || src;
-    if (!artCache.img || artCache.img.dataset.src !== src) {
-      const img = new Image();
-      img.dataset.src = src;
-      img.onload = () => renderPreview();
-      img.src = resolveAsset(src);
-      artCache = { key: '', url: '', img };
-    }
-    const img = artCache.img;
+    if (artDone.has(key)) return artDone.get(key);
+    const img = artImage(src);
     if (!img.complete || !img.naturalWidth) return src;
 
     const pic = cut ? cutBackground(img, cut) : img;
@@ -537,8 +564,9 @@
       ctx.drawImage(shape, r + Math.cos(a) * r, r + Math.sin(a) * r);
     }
     ctx.drawImage(pic, r, r);
-    artCache = { key, url: out.toDataURL('image/png'), img };
-    return artCache.url;
+    if (artDone.size > 40) artDone.clear();
+    artDone.set(key, out.toDataURL('image/png'));
+    return artDone.get(key);
   }
 
   function textBoxStyle() {
@@ -550,12 +578,13 @@
   }
 
   function bgStyle() {
-    if (!state.customBgSrc) return '';
+    if (!state.customBgSrc) return getActiveTheme().stretch ? 'object-fit:fill;' : '';
     const { zoom, x, y } = state.bg;
     return `object-position:${x}% ${y}%; transform:scale(${zoom / 100}); transform-origin:${x}% ${y}%;`;
   }
 
   function paintBackground(ctx, img, x, y, w, h) {
+    if (!state.customBgSrc && getActiveTheme().stretch) return ctx.drawImage(img, x, y, w, h);
     if (!state.customBgSrc) return drawImageCover(ctx, img, x, y, w, h);
     const { zoom, x: px, y: py } = state.bg;
     const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
@@ -569,6 +598,36 @@
     ctx.translate(-ox, -oy);
     ctx.drawImage(img, x + ((w - dw) * px) / 100, y + ((h - dh) * py) / 100, dw, dh);
     ctx.restore();
+  }
+
+  // Frame lines: thickness follows the slider (2 = as designed), corners follow the radius.
+  function frameLines(theme) {
+    const k = (Number(state.borderWidth) || 0) / 2;
+    return (k > 0 && theme.lines ? theme.lines : []).map(([inset, width, style]) => ({
+      inset, style, width: width * k, radius: Math.max(0, state.radius * 0.45 - inset * 0.5)
+    }));
+  }
+
+  function frameLinesHtml(theme) {
+    return frameLines(theme).map((l) => `<div class="book-label-line" style="inset:${l.inset}cqh; border:${l.width}cqh ${l.style} ${state.borderColor}; border-radius:${l.radius}cqh;"></div>`).join('');
+  }
+
+  function paintFrameLines(ctx, theme, x, y, w, h) {
+    const u = h / 100;
+    frameLines(theme).forEach((l) => {
+      const at = (l.inset + l.width / 2) * u;
+      ctx.save();
+      ctx.strokeStyle = state.borderColor;
+      ctx.lineWidth = l.width * u;
+      if (l.style === 'dashed') ctx.setLineDash([l.width * u * 3, l.width * u * 2]);
+      if (l.style === 'dotted') {
+        ctx.lineCap = 'round';
+        ctx.setLineDash([0, l.width * u * 2.2]);
+      }
+      traceRoundedRect(ctx, x + at, y + at, w - at * 2, h - at * 2, Math.max(0, l.radius - l.width / 2) * u);
+      ctx.stroke();
+      ctx.restore();
+    });
   }
 
   function getActiveFont() {
@@ -718,10 +777,10 @@
     ` : '';
 
     return `
-      <div class="book-label${state.art.src || state.customBgSrc ? ' has-art' : ''}" style="background-color:${bgColor}; border-radius:${state.radius}px; font-family:${font.family};">
+      <div class="book-label${hasArt() || state.customBgSrc ? ' has-art' : ''}${(theme.stretch && !state.customBgSrc) || theme.lines ? ' framed' : ''}" style="background-color:${bgColor}; border-radius:${state.radius}px; font-family:${font.family};">
         ${bgSrc ? `<img class="book-label-bg-img" src="${escapeHtml(bgSrc)}" alt="" style="${bgStyle()}" />` : ''}
         ${tintAlpha > 0 ? `<div class="book-label-tint" style="background:rgba(255,255,255,${tintAlpha.toFixed(2)});"></div>` : ''}
-        ${state.art.src ? `<img class="book-label-art" src="${escapeHtml(resolveAsset(getArtSrc()))}" alt="" style="height:${state.art.size}%; left:${state.art.x}%; top:${state.art.y}%; opacity:${state.art.opacity / 100};" />` : ''}
+        ${artAt(artIndex) ? `<img class="book-label-art" src="${escapeHtml(resolveAsset(getArtSrc()))}" alt="" style="height:${state.art.size}%; left:${state.art.x}%; top:${state.art.y}%; opacity:${state.art.opacity / 100};" />` : ''}
         <div class="book-label-inner">
           ${headerHtml}
           <div class="${bodyClass}">
@@ -736,6 +795,7 @@
           </div>
         </div>
         <div class="book-label-border" style="border:${borderCss}; border-radius:${state.radius}px;"></div>
+        ${frameLinesHtml(theme)}
       </div>
     `;
   }
@@ -778,14 +838,16 @@
     const cells = document.createDocumentFragment();
     for (let i = 0; i < (needSheet ? total : 0); i++) {
       const subj = getSubjectForIndex(i);
-      if (!built.has(subj)) {
+      artIndex = i;
+      const key = `${subj}|${state.pack.length ? i % state.pack.length : 0}`;
+      if (!built.has(key)) {
         const cell = document.createElement('div');
         cell.className = 'label-cell';
         cell.innerHTML = buildLabelMarkup(subj);
-        built.set(subj, cell);
+        built.set(key, cell);
         cells.append(cell);
       } else {
-        cells.append(built.get(subj).cloneNode(true));
+        cells.append(built.get(key).cloneNode(true));
       }
     }
     if (needSheet) sheet.replaceChildren(cells);
@@ -801,6 +863,7 @@
       const targetH = Math.round(targetW * (dim.labelH / dim.labelW));
       mount.style.width = `${targetW}px`;
       mount.style.height = `${targetH}px`;
+      artIndex = 0;
       mount.innerHTML = buildLabelMarkup(getSubjectForIndex(0));
     } else {
       singleWrap.style.display = 'none';
@@ -848,17 +911,25 @@
     renderPresetsList();
   }
 
+  const themeGroup = (id) => (id.startsWith('frame-') ? 'frame' : id.startsWith('kids-') ? 'kids' : 'classic');
+  let shownGroup = '';
+
   function renderThemeGallery() {
     const grid = document.getElementById('themeGrid');
-    grid.innerHTML = JMC_THEMES.map((theme) => {
+    shownGroup = shownGroup || themeGroup(state.themeId);
+    document.querySelectorAll('#themeGroups button').forEach((b) => {
+      b.classList.toggle('active', b.dataset.group === shownGroup);
+      b.onclick = () => { shownGroup = b.dataset.group; renderThemeGallery(); };
+    });
+    grid.innerHTML = JMC_THEMES.filter((th) => themeGroup(th.id) === shownGroup).map((theme) => {
       const active = theme.id === state.themeId ? 'active' : '';
       const bgStyle = theme.bgImage
         ? `background-image:url('${resolveAsset(theme.bgImage)}');`
-        : `background:${theme.bgSolid || '#fff'}; border-top:6px solid ${theme.primary};`;
+        : theme.lines ? 'background:#fff;' : `background:${theme.bgSolid || '#fff'}; border-top:6px solid ${theme.primary};`;
       const name = state.lang === 'si' ? theme.nameSi : theme.nameEn;
       return `
         <button type="button" class="theme-card ${active}" data-theme="${theme.id}">
-          <div class="theme-thumb" style="${bgStyle.replace(/"/g, '&quot;')}">${theme.mascot ? `<img src="${resolveAsset(theme.mascot)}" alt="" />` : ''}</div>
+          <div class="theme-thumb" style="${bgStyle.replace(/"/g, '&quot;')}">${theme.mascot ? `<img src="${resolveAsset(theme.mascot)}" alt="" />` : ''}${(theme.lines || []).map(([inset, width, style]) => `<i style="inset:${inset * 1.3}px; border:${Math.max(1, width * 1.2)}px ${style} ${theme.borderColor};"></i>`).join('')}</div>
           <span class="theme-name">${escapeHtml(name)}</span>
         </button>
       `;
@@ -874,7 +945,10 @@
         state.accentColor = theme.accent;
         state.textColor = theme.textColor;
         state.cardBg = theme.cardBg;
-        state.cardOpacity = state.art.src ? 0 : Math.round(theme.cardOpacity * 100);
+        state.cardOpacity = hasArt() ? 0 : Math.round(theme.cardOpacity * 100);
+        state.borderWidth = theme.stretch ? 0 : 2;
+        state.borderStyle = theme.lines ? 'none' : 'solid';
+        if (theme.lines && state.radius < 6) state.radius = 16;
         state.borderColor = theme.borderColor;
         state.photoBorderColor = theme.photoBorder;
         syncControlsFromState();
@@ -1079,14 +1153,14 @@
   }
 
   // Phone photos are several MB. Shrink them once so every redraw stays light.
-  function readImageFile(file, callback) {
+  function readImageFile(file, callback, maxSide = 1200) {
     const reader = new FileReader();
     reader.onload = () => {
       const original = reader.result;
       if (file.type === 'image/svg+xml') return callback(original, file.name);
       const img = new Image();
       img.onload = () => {
-        const scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
         if (scale === 1 && original.length < 600000) return callback(original, file.name);
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(img.naturalWidth * scale);
@@ -1245,7 +1319,7 @@
 
   // White outline so letters stay readable on top of a picture.
   function inkText(ctx, text, x, y) {
-    if ((state.art.src || state.customBgSrc) && ctx.fillStyle !== '#ffffff') {
+    if ((hasArt() || state.customBgSrc) && ctx.fillStyle !== '#ffffff') {
       ctx.save();
       ctx.lineJoin = 'round';
       ctx.lineWidth = parseFloat(ctx.font.match(/([\d.]+)px/)[1]) * 0.22;
@@ -1319,8 +1393,9 @@
       ctx.restore();
     }
 
-    const padX = w * 0.042;
-    const padY = h * 0.045;
+    const framed = (theme.stretch && !state.customBgSrc) || !!theme.lines;
+    const padX = w * (framed ? 0.062 : 0.042);
+    const padY = h * (framed ? 0.085 : 0.045);
     let curY = y + padY;
     const innerW = w - padX * 2;
     const gapY = h * 0.03;
@@ -1545,6 +1620,7 @@
       }
       ctx.restore();
     }
+    paintFrameLines(ctx, theme, x, y, w, h);
   }
 
   function drawFieldUnderline(ctx, x, y, w, h) {
@@ -1578,7 +1654,6 @@
     const assets = {
       bg: await loadImage(getActiveBgSrc()),
       photo: await loadImage(state.showPhoto ? getPhotoSrc() : ''),
-      art: await loadImage(getArtSrc()),
       crest: await loadImage(state.showCrest ? state.crestSrc : '')
     };
 
@@ -1587,11 +1662,15 @@
     const labelWPx = dim.labelW * pxPerMm;
     const labelHPx = dim.labelH * pxPerMm;
 
+    const arts = [];
+    for (let i = 0; i < dim.rows * dim.cols; i++) arts.push(await artForExport(i));
+
     let idx = 0;
     for (let r = 0; r < dim.rows; r++) {
       for (let c = 0; c < dim.cols; c++) {
         const lx = marginPx + c * (labelWPx + gapPx);
         const ly = marginPx + r * (labelHPx + gapPx);
+        assets.art = arts[idx];
         drawLabelToCanvas(ctx, lx, ly, labelWPx, labelHPx, getSubjectForIndex(idx), assets);
 
         if (state.cutMarks) {
@@ -1624,9 +1703,9 @@
       const assets = {
         bg: await loadImage(getActiveBgSrc()),
         photo: await loadImage(state.showPhoto ? getPhotoSrc() : ''),
-        art: await loadImage(getArtSrc()),
         crest: await loadImage(state.showCrest ? state.crestSrc : '')
       };
+      assets.art = await artForExport(0);
       drawLabelToCanvas(ctx, 0, 0, targetW, targetH, getSubjectForIndex(0), assets);
       triggerDownload(canvas.toDataURL('image/png'), `book-label-${safeSlug(state.fieldsData.name || 'student')}.png`);
       showToast(t('toastExportedPng'));
@@ -1893,7 +1972,7 @@
     bindDropzone('bgDropzone', 'inputBgFile', (dataUrl, name) => {
       state.bg = createDefaultState().bg;
       state.bgTint = 20;
-      state.cardOpacity = state.art.src ? 0 : 60;
+      state.cardOpacity = hasArt() ? 0 : 60;
       state.customBgSrc = dataUrl;
       state.customBgName = name;
       syncControlsFromState();
@@ -2125,7 +2204,7 @@
   }
 
   function updateTouch() {
-    const on = dragTarget === 'text' || !!state.art.src;
+    const on = dragTarget === 'text' || hasArt();
     ['singleLabelMount', 'a4Sheet'].forEach((id) => {
       document.getElementById(id).style.touchAction = on ? 'none' : '';
     });
@@ -2137,18 +2216,41 @@
       document.getElementById(`artVal_${k}`).textContent = `${Math.round(state.art[k])}${k === 'line' || k === 'cut' ? '' : '%'}`;
     });
     document.getElementById('art_lineColor').value = state.art.lineColor || '#1e293b';
-    document.getElementById('artName').textContent = state.art.name || 'පින්තූරයක් නැත';
+    document.getElementById('artName').textContent = state.pack.length ? `පින්තූර ${state.pack.length}ක් (ලේබලයකට එකක්)` : state.art.name || 'පින්තූරයක් නැත';
     updateTouch();
     syncTextControls();
   }
 
+  function startPictureMode() {
+    if (hasArt()) return;
+    state.art.before = { cardOpacity: state.cardOpacity, showPhoto: state.showPhoto };
+    state.cardOpacity = 0;
+    state.showPhoto = false;
+  }
+
+  function usePack(items) {
+    startPictureMode();
+    state.pack = items;
+    state.viewMode = 'sheet';
+    syncControlsFromState();
+    fitZoom();
+  }
+
+  function bindPack() {
+    document.getElementById('btnAnimalPack').addEventListener('click', () => usePack([...window.JMC_PACKS.animals]));
+    document.getElementById('inputPackFiles').addEventListener('change', async (e) => {
+      const files = [...e.target.files].filter((f) => f.type.startsWith('image/')).slice(0, 15);
+      e.target.value = '';
+      if (!files.length) return;
+      const items = await Promise.all(files.map((f) => new Promise((resolve) => readImageFile(f, resolve, 420))));
+      usePack(items);
+    });
+  }
+
   function bindArtLayer() {
     bindDropzone('artDropzone', 'inputArtFile', (dataUrl, name) => {
-      if (!state.art.src) {
-        state.art.before = { cardOpacity: state.cardOpacity, showPhoto: state.showPhoto };
-        state.cardOpacity = 0;
-        state.showPhoto = false;
-      }
+      startPictureMode();
+      state.pack = [];
       Object.assign(state.art, { src: dataUrl, name });
       state.viewMode = 'single';
       syncControlsFromState();
@@ -2157,6 +2259,7 @@
     document.getElementById('btnRemoveArt').addEventListener('click', () => {
       Object.assign(state, state.art.before || {});
       state.art = createDefaultState().art;
+      state.pack = [];
       syncControlsFromState();
       renderPreview();
     });
@@ -2194,7 +2297,7 @@
       const host = document.getElementById(id);
       host.addEventListener('pointerdown', (e) => {
         const label = e.target.closest('.book-label');
-        if (!label || (dragTarget === 'art' && !state.art.src)) return;
+        if (!label || (dragTarget === 'art' && !hasArt())) return;
         e.preventDefault();
         host.setPointerCapture(e.pointerId);
         const from = dragTarget === 'art' ? state.art : state.text;
@@ -2254,6 +2357,7 @@
     populateFonts();
     enhanceControls();
     bindArtLayer();
+    bindPack();
     bindExtraControls();
     renderColorPalettes();
     applyLanguage();

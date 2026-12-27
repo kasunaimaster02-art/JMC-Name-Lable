@@ -49,4 +49,74 @@
       borderColor: primary, photoBorder: accent
     });
   });
+
+  // Original animal stickers: a different one for every label on a sheet.
+  const dot = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+  const tri = (p, c) => `<path d="M${p}Z" fill="${c}"/>`;
+  const both = (y, dx, r, c) => dot(200 - dx, y, r, c) + dot(200 + dx, y, r, c);
+  const beak = tri('170 232h60l-30 40', '#f59e0b');
+  const nose = '<ellipse cx="200" cy="238" rx="22" ry="16" fill="#1f2937"/>';
+  const animals = [
+    both(105, 110, 55, '#92400e') + both(105, 110, 28, '#fbcfe8') + dot(200, 220, 140, '#b45309') + dot(200, 265, 68, '#fde68a') + eyes(195, 55) + nose + smile(268),
+    tri('75 150 90 40 175 100', '#f97316') + tri('325 150 310 40 225 100', '#f97316') + dot(200, 220, 138, '#fb923c') + eyes(200, 55) + tri('185 232h30l-15 18', '#be185d') + smile(262) + '<path d="M40 225l75 12M40 270l75-8M360 225l-75 12M360 270l-75-8" stroke="#7c2d12" stroke-width="6"/>',
+    '<ellipse cx="140" cy="90" rx="38" ry="88" fill="#e5e7eb"/><ellipse cx="260" cy="90" rx="38" ry="88" fill="#e5e7eb"/><ellipse cx="140" cy="90" rx="18" ry="60" fill="#f9a8d4"/><ellipse cx="260" cy="90" rx="18" ry="60" fill="#f9a8d4"/>' + dot(200, 245, 128, '#f3f4f6') + eyes(225, 48) + cheeks(265) + tri('186 252h28l-14 16', '#db2777') + smile(276),
+    both(100, 108, 52, '#111827') + dot(200, 222, 140, '#ffffff') + '<ellipse cx="142" cy="200" rx="40" ry="50" fill="#111827"/><ellipse cx="258" cy="200" rx="40" ry="50" fill="#111827"/>' + both(200, 58, 18, '#fff') + both(202, 56, 10, '#111827') + nose + smile(264),
+    both(105, 80, 55, '#22c55e') + '<ellipse cx="200" cy="240" rx="155" ry="125" fill="#4ade80"/>' + both(105, 80, 34, '#fff') + both(108, 80, 16, '#111827') + cheeks(250) + '<path d="M110 260q90 80 180 0" fill="none" stroke="#14532d" stroke-width="10" stroke-linecap="round"/>',
+    tri('70 180 75 45 180 110', '#7c3aed') + tri('330 180 325 45 220 110', '#7c3aed') + '<ellipse cx="200" cy="230" rx="135" ry="145" fill="#8b5cf6"/><ellipse cx="200" cy="310" rx="80" ry="65" fill="#ddd6fe"/>' + both(195, 55, 52, '#fff') + both(195, 55, 24, '#111827') + both(186, 48, 8, '#fff') + beak,
+    tri('50 200 75 35 190 120', '#ea580c') + tri('350 200 325 35 210 120', '#ea580c') + tri('55 190 200 370 345 190 200 90', '#f97316') + tri('90 225 200 370 310 225 250 215 200 260 150 215', '#fff7ed') + eyes(200, 55) + dot(200, 325, 18, '#1f2937'),
+    '<ellipse cx="200" cy="220" rx="135" ry="155" fill="#1e293b"/><path d="M200 140q-50-60-90 10t10 120q35 70 80 75 45-5 80-75t10-120-90-10Z" fill="#fff"/>' + eyes(200, 45) + beak + cheeks(255),
+    both(205, 135, 50, '#92400e') + both(205, 135, 26, '#fcd9b6') + dot(200, 205, 135, '#a16207') + '<path d="M200 140q-45-45-85 0t10 90q-10 90 75 95 85-5 75-95 50-45 10-90t-85 0Z" fill="#fcd9b6"/>' + eyes(195, 40) + dot(188, 235, 6, '#7c2d12') + dot(212, 235, 6, '#7c2d12') + smile(258),
+    '<ellipse cx="78" cy="200" rx="68" ry="105" fill="#64748b"/><ellipse cx="322" cy="200" rx="68" ry="105" fill="#64748b"/>' + dot(200, 185, 122, '#94a3b8') + '<path d="M170 240q0 130 75 130 40-5 32-42-42 20-47-20V240Z" fill="#94a3b8"/>' + eyes(180, 48) + cheeks(225)
+  ];
+  window.JMC_PACKS = {
+    animals: animals.map((body, i) => {
+      window.JMC_ASSET_URIS[`kids/animal-${i}`] = uri(svg(400, 400, body));
+      return `kids/animal-${i}`;
+    })
+  };
+
+  // Modern geometric frames. Stretched to the label so no edge is ever cropped.
+  const sheet = (body) => svg(980, 530, '<rect width="980" height="530" fill="#fff"/>' + body).replace('<svg ', '<svg preserveAspectRatio="none" ');
+  const rect = (x, y, w, h, c, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
+  const line = (inset, c, width, r = 0, extra = '') => `<rect x="${inset}" y="${inset}" width="${980 - inset * 2}" height="${530 - inset * 2}" rx="${r}" fill="none" stroke="${c}" stroke-width="${width}" ${extra}/>`;
+  // Draws one corner's art in all four corners.
+  const four = (body) => `${body}<g transform="translate(980 0) scale(-1 1)">${body}</g><g transform="translate(0 530) scale(1 -1)">${body}</g><g transform="translate(980 530) scale(-1 -1)">${body}</g>`;
+  const frames = [
+    ['corners', 'Corner Triangles', 'කොන් ත්‍රිකෝණ', '#0f172a', '#f59e0b', line(20, '#0f172a', 6) + four(tri('0 0H120L0 120', '#0f172a') + tri('0 0H70L0 70', '#f59e0b'))],
+    ['double', 'Double Line', 'ද්විත්ව රේඛා', '#1e3a8a', '#0ea5e9', line(14, '#1e3a8a', 10) + line(30, '#0ea5e9', 3) + four(rect(0, 0, 48, 48, '#1e3a8a') + rect(14, 14, 20, 20, '#fff'))],
+    ['memphis', 'Memphis Pop', 'පාට හැඩතල', '#7c3aed', '#ec4899', line(22, '#111827', 4, 18) + tri('0 0H150L0 90', '#22d3ee') + tri('980 530H830L980 440', '#f472b6') + dot(940, 40, 34, '#facc15') + dot(40, 490, 34, '#a78bfa') + '<path d="M760 22l25 18 25-18 25 18 25-18 25 18M95 508l25-18 25 18 25-18 25 18 25-18" fill="none" stroke="#111827" stroke-width="6"/>'],
+    ['hexa', 'Hexagons', 'ෂඩාස්‍ර', '#0f766e', '#14b8a6', line(18, '#0f766e', 5, 10) + four([[30, 28, '#0f766e'], [74, 28, '#5eead4'], [52, 64, '#14b8a6']].map(([x, y, c]) => tri(`${x - 22} ${y - 12}L${x} ${y - 25}L${x + 22} ${y - 12}V${y + 13}L${x} ${y + 25}L${x - 22} ${y + 13}`, c)).join(''))],
+    ['stripes', 'Side Stripes', 'පැති තීරු', '#be123c', '#fb7185', rect(0, 0, 18, 530, '#be123c') + rect(24, 0, 8, 530, '#fb7185') + rect(962, 0, 18, 530, '#be123c') + rect(948, 0, 8, 530, '#fb7185') + rect(0, 0, 980, 10, '#be123c') + rect(0, 520, 980, 10, '#be123c')],
+    ['arcs', 'Soft Arcs', 'වක්‍ර රටා', '#c2410c', '#fdba74', line(18, '#c2410c', 4, 26) + four('<path d="M0 0H105A105 105 0 0 1 0 105Z" fill="#fed7aa"/><path d="M0 0H68A68 68 0 0 1 0 68Z" fill="#fb923c"/><path d="M0 0H34A34 34 0 0 1 0 34Z" fill="#c2410c"/>')],
+    ['bold', 'Bold Block', 'තද රාමුව', '#111827', '#22c55e', rect(0, 0, 980, 530, '#111827') + rect(24, 24, 932, 482, '#fff', 26) + four(tri('24 24H110L24 110', '#22c55e'))],
+    ['dash', 'Stitch Frame', 'මැහුම් ඉරි', '#4338ca', '#818cf8', rect(0, 0, 980, 530, '#c7d2fe') + rect(20, 20, 940, 490, '#fff', 22) + line(34, '#4338ca', 4, 16, 'stroke-dasharray="18 12"')]
+  ];
+  // Plain line frames. Each line is [inset, thickness, style], in % of label height.
+  const plain = [
+    ['single', 'Single Line', 'තනි රේඛාව', [[4, 1.2, 'solid']]],
+    ['thick', 'Thick Line', 'ඝන රේඛාව', [[4, 3, 'solid']]],
+    ['twin', 'Twin Lines', 'සමාන්තර රේඛා 2', [[3.5, 1.1, 'solid'], [6.5, 1.1, 'solid']]],
+    ['thickthin', 'Thick + Thin', 'ඝන + සිහින්', [[3, 2.6, 'solid'], [7.4, 0.6, 'solid']]],
+    ['thinthick', 'Thin + Thick', 'සිහින් + ඝන', [[3, 0.6, 'solid'], [5.2, 2.4, 'solid']]],
+    ['triple', 'Triple Lines', 'රේඛා 3', [[3, 0.7, 'solid'], [5.2, 0.7, 'solid'], [7.4, 0.7, 'solid']]],
+    ['dashed', 'Dashed', 'කඩ ඉරි', [[4, 1.2, 'dashed']]],
+    ['dotted', 'Line + Dots', 'රේඛාව + තිත්', [[3.5, 1.3, 'solid'], [7, 1, 'dotted']]]
+  ];
+  plain.forEach(([id, nameEn, nameSi, lines]) => {
+    JMC_THEMES.push({
+      id: `frame-line-${id}`, nameEn, nameSi, bgImage: '', bgSolid: '#ffffff', lines,
+      primary: '#111827', accent: '#374151', textColor: '#0f172a', cardBg: '#ffffff', cardOpacity: 0,
+      borderColor: '#111827', photoBorder: '#111827'
+    });
+  });
+
+  frames.forEach(([id, nameEn, nameSi, primary, accent, body]) => {
+    const key = `frames/${id}`;
+    window.JMC_ASSET_URIS[key] = uri(sheet(body));
+    JMC_THEMES.push({
+      id: `frame-${id}`, nameEn, nameSi, bgImage: key, stretch: true,
+      primary, accent, textColor: '#0f172a', cardBg: '#ffffff', cardOpacity: 0,
+      borderColor: primary, photoBorder: accent
+    });
+  });
 })();

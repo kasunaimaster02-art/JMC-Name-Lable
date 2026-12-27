@@ -223,6 +223,10 @@
               <small>තනි ලේබලය මත ඇඟිල්ලෙන් ඇදලා තැන හදන්න</small>
               <input type="file" id="inputArtFile" accept="image/*" />
             </div>
+            <div class="chip-bar">
+              <label class="btn btn-sm">පින්තූර කිහිපයක් (ලේබලයකට එකක්)<input type="file" id="inputPackFiles" accept="image/*" multiple hidden /></label>
+              <button type="button" class="btn btn-sm" id="btnAnimalPack">සත්තු sticker 10</button>
+            </div>
             <div class="image-preview-strip">
               <div class="meta"><strong id="artName"></strong></div>
               <button type="button" class="btn btn-sm btn-danger" id="btnRemoveArt">ඉවත්</button>
@@ -414,7 +418,26 @@
         <section class="tab-panel" id="panel-design">
           <div class="section-card">
             <h2 class="section-title" data-i18n="secThemes">සූදානම් තේමාවන් (Themes)</h2>
+            <div class="segmented theme-groups" id="themeGroups">
+              <button type="button" data-group="frame">රාමු</button>
+              <button type="button" data-group="kids">ළමා</button>
+              <button type="button" data-group="classic">සම්භාව්‍ය</button>
+            </div>
             <div class="theme-grid" id="themeGrid"></div>
+            <div class="field-grid" style="margin-top:12px;">
+              <div class="field full">
+                <label><span data-i18n="lblRadius">කොන් වටකුරු බව (Radius)</span> <span class="field-value-badge" id="valRadius">10px</span></label>
+                <input type="range" id="rangeRadius" min="0" max="50" step="1" />
+              </div>
+              <div class="field full">
+                <label><span data-i18n="lblBorderThick">ඝනකම</span> <span class="field-value-badge" id="valBorderWidth">2</span></label>
+                <input type="range" id="rangeBorderWidth" min="0" max="6" step="0.5" />
+              </div>
+            </div>
+            <div class="color-row">
+              <span data-i18n="clrBorder">ලේබල් මායිම් වර්ණය</span>
+              <input type="color" id="inputBorderColor" />
+            </div>
           </div>
 
           <div class="section-card">
@@ -446,10 +469,7 @@
               <span data-i18n="clrCardBg">පෙළ පසුබිම් වර්ණය</span>
               <input type="color" id="inputCardBg" />
             </div>
-            <div class="color-row">
-              <span data-i18n="clrBorder">ලේබල් මායිම් වර්ණය</span>
-              <input type="color" id="inputBorderColor" />
-            </div>
+            
           </div>
 
           <div class="section-card">
@@ -511,14 +531,8 @@
                   <option value="none" data-i18n="bdrNone">නැත</option>
                 </select>
               </div>
-              <div class="field">
-                <label><span data-i18n="lblBorderThick">ඝනකම</span> <span class="field-value-badge" id="valBorderWidth">2</span></label>
-                <input type="range" id="rangeBorderWidth" min="0" max="6" step="0.5" />
-              </div>
-              <div class="field full">
-                <label><span data-i18n="lblRadius">කොන් වටකුරු බව (Radius)</span> <span class="field-value-badge" id="valRadius">10px</span></label>
-                <input type="range" id="rangeRadius" min="0" max="26" step="1" />
-              </div>
+              
+              
             </div>
           </div>
         </section>
