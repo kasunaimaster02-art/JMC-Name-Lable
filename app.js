@@ -429,8 +429,8 @@
 
   // Cartoon themes show their character until the user uploads a photo.
   function getPhotoSrc() {
-    const mascot = getActiveTheme().mascot;
-    return mascot && state.photoSrc === 'assets/sample-student.svg' ? mascot : state.photoSrc;
+    // The built-in sample student is never drawn: only a theme's cartoon or a real upload.
+    return state.photoSrc === 'assets/sample-student.svg' ? getActiveTheme().mascot || '' : state.photoSrc;
   }
 
   function sizeOf(key) {
@@ -445,7 +445,7 @@
     const sizes = fields.map((f) => base * sizeOf(f.key));
     // A smaller frame leaves less height for the rows.
     let room = (state.showHeader ? 56 : 74) - (100 - (Number(state.frameH) || 100));
-    if (state.layout === 'top' && state.showPhoto) room *= 0.55;
+    if (state.layout === 'top' && state.showPhoto && getPhotoSrc()) room *= 0.55;
     const need = sizes.reduce((a, b) => a + b * 1.48, 0);
     const fit = need > room ? room / need : 1;
     return sizes.map((v) => v * fit);
