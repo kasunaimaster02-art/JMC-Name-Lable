@@ -994,6 +994,7 @@
         const theme = JMC_THEMES.find((x) => x.id === btn.dataset.theme);
         if (!theme) return;
         state.themeId = theme.id;
+        if (state.customBgSrc) state.bgTint = (state.bgBefore && state.bgBefore.bgTint) || 0;
         state.customBgSrc = '';
         state.customBgName = '';
         state.primaryColor = theme.primary;
@@ -2029,6 +2030,7 @@
 
     // Background image controls
     bindDropzone('bgDropzone', 'inputBgFile', (dataUrl, name) => {
+      if (!state.customBgSrc) state.bgBefore = { bgTint: state.bgTint, cardOpacity: state.cardOpacity };
       state.bg = createDefaultState().bg;
       state.bgTint = 20;
       state.cardOpacity = hasArt() ? 0 : 60;
@@ -2040,6 +2042,8 @@
     document.getElementById('btnRemoveBg').addEventListener('click', () => {
       state.customBgSrc = '';
       state.customBgName = '';
+      Object.assign(state, state.bgBefore || { bgTint: 0 });
+      if (hasArt()) state.cardOpacity = 0;
       syncControlsFromState();
       renderPreview();
     });
@@ -2253,7 +2257,7 @@
   // Free picture layer under the text: upload, sliders, and drag on the single preview.
   const ART_KEYS = ['size', 'x', 'y', 'opacity', 'line', 'cut'];
   const TEXT_KEYS = ['x', 'y', 'w'];
-  let dragTarget = 'art';
+  let dragTarget = 'lock';
 
   function syncTextControls() {
     TEXT_KEYS.forEach((k) => {
@@ -2264,6 +2268,7 @@
 
   function setDragTarget(target) {
     dragTarget = target;
+    document.getElementById('dragLockBtn').classList.toggle('active', target === 'lock');
     document.getElementById('dragArtBtn').classList.toggle('active', target === 'art');
     document.getElementById('dragTextBtn').classList.toggle('active', target === 'text');
     document.getElementById('stageScrollMark').dataset.drag = target;
@@ -2271,7 +2276,7 @@
   }
 
   function updateTouch() {
-    const on = dragTarget === 'text' || hasArt();
+    const on = dragTarget === 'text' || (dragTarget === 'art' && hasArt());
     ['singleLabelMount', 'a4Sheet'].forEach((id) => {
       document.getElementById(id).style.touchAction = on ? 'none' : '';
     });
@@ -2349,6 +2354,7 @@
       renderPreview();
     });
 
+    document.getElementById('dragLockBtn').addEventListener('click', () => setDragTarget('lock'));
     document.getElementById('dragArtBtn').addEventListener('click', () => setDragTarget('art'));
     document.getElementById('dragTextBtn').addEventListener('click', () => setDragTarget('text'));
     TEXT_KEYS.forEach((k) => {
@@ -2370,7 +2376,7 @@
       const host = document.getElementById(id);
       host.addEventListener('pointerdown', (e) => {
         const label = e.target.closest('.book-label');
-        if (!label || (dragTarget === 'art' && !hasArt())) return;
+        if (!label || dragTarget === 'lock' || (dragTarget === 'art' && !hasArt())) return;
         e.preventDefault();
         host.setPointerCapture(e.pointerId);
         const from = dragTarget === 'art' ? state.art : state.text;
@@ -2394,7 +2400,7 @@
       });
       ['pointerup', 'pointercancel'].forEach((n) => host.addEventListener(n, () => { drag = null; }));
     });
-    setDragTarget('art');
+    setDragTarget(window.matchMedia('(pointer: coarse)').matches ? 'lock' : 'art');
   }
 
   const EXTRA_INPUTS = { inputNameEn: 'nameEn', inputSchoolEn: 'schoolEn' };

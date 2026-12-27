@@ -1238,3 +1238,4 @@ input[type="color"] {
 @media (pointer: coarse) {
   .stepper input[type="range"]::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -11px; }
 }
+.app-version { color: var(--ink-muted); font-weight: 600; }
