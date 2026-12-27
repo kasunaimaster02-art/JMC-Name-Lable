@@ -302,7 +302,7 @@
       radius: 10,
       fontId: 'Noto Sans Sinhala',
       fontScale: 100,
-      art: { src: '', name: '', size: 70, x: 80, y: 60, opacity: 100, line: 4, lineColor: '#ffffff', cut: 0 },
+      art: { src: '', name: '', size: 70, x: 80, y: 60, opacity: 100, line: 3, lineColor: '#1e293b', cut: 0 },
       text: { x: 0, y: 0, w: 100 },
       sizes: { title: 100, name: 100, school: 100, grade: 100, subject: 100, other: 100 },
       lineStyle: 'dotted',
@@ -327,6 +327,11 @@
     s.fieldsConfig = s.fieldsConfig.map((f) => ({ ...f, label: fix(f.label) }));
     s.fieldsData = { ...s.fieldsData, subject: fix(s.fieldsData.subject) };
     s.batchSubjects = fix(s.batchSubjects);
+    // A photo saved in the old framed slot moves to the free, unframed layer.
+    if (String(s.photoSrc).startsWith('data:') && !(s.art && s.art.src)) {
+      s.art = { ...createDefaultState().art, ...s.art, src: s.photoSrc, name: s.photoName, before: { cardOpacity: s.cardOpacity, showPhoto: true } };
+      Object.assign(s, { photoSrc: 'assets/sample-student.svg', photoName: 'Sample Student', showPhoto: false, cardOpacity: 0 });
+    }
     return s;
   }
 
@@ -2075,7 +2080,7 @@
       document.getElementById(`art_${k}`).value = state.art[k];
       document.getElementById(`artVal_${k}`).textContent = `${Math.round(state.art[k])}${k === 'line' || k === 'cut' ? '' : '%'}`;
     });
-    document.getElementById('art_lineColor').value = state.art.lineColor || '#ffffff';
+    document.getElementById('art_lineColor').value = state.art.lineColor || '#1e293b';
     document.getElementById('artName').textContent = state.art.name || 'පින්තූරයක් නැත';
     updateTouch();
     syncTextControls();
