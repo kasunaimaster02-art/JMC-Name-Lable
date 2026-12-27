@@ -219,9 +219,9 @@
           <div class="section-card">
             <h2 class="section-title">ශිෂ්‍ය ඡායාරූපය</h2>
             <div class="dropzone" id="artDropzone">
-              <strong>පින්තූරයක් තෝරන්න</strong>
+              <strong>පින්තූර තෝරන්න (1ක් හෝ කිහිපයක්)</strong>
               <small>තනි ලේබලය මත ඇඟිල්ලෙන් ඇදලා තැන හදන්න</small>
-              <input type="file" id="inputArtFile" accept="image/*" />
+              <input type="file" id="inputArtFile" accept="image/*" multiple />
             </div>
             <div class="chip-bar">
               <label class="btn btn-sm">පින්තූර කිහිපයක් (ලේබලයකට එකක්)<input type="file" id="inputPackFiles" accept="image/*" multiple hidden /></label>
@@ -418,6 +418,10 @@
         <section class="tab-panel" id="panel-design">
           <div class="section-card">
             <h2 class="section-title" data-i18n="secThemes">සූදානම් තේමාවන් (Themes)</h2>
+            <div class="chip-bar" style="margin-bottom:10px;">
+              <button type="button" class="btn btn-sm" id="btnBlackSingle">⬛ කළු තනි ඉර</button>
+              <button type="button" class="btn btn-sm" id="btnBlackDouble">⬛ කළු ඉරි දෙක</button>
+            </div>
             <div class="segmented theme-groups" id="themeGroups">
               <button type="button" data-group="frame">රාමු</button>
               <button type="button" data-group="kids">ළමා</button>

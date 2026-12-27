@@ -603,7 +603,9 @@
   // Frame lines: thickness follows the slider (2 = as designed), corners follow the radius.
   function frameLines(theme) {
     const k = (Number(state.borderWidth) || 0) / 2;
-    return (k > 0 && theme.lines ? theme.lines : []).map(([inset, width, style]) => ({
+    const twin = state.borderStyle === 'double';
+    const lines = twin ? [[2.5, 1.1, 'solid'], [5.6, 1.1, 'solid']] : state.borderStyle === 'none' ? theme.lines || [] : [];
+    return (k > 0 ? lines : []).map(([inset, width, style]) => ({
       inset, style, width: width * k, radius: Math.max(0, state.radius * 0.45 - inset * 0.5)
     }));
   }
@@ -691,6 +693,41 @@
   }
 
   // ==================== BUILD LABEL DOM ====================
+  // Sinhala names and schools are spelled in English letters when no English text is typed.
+  const EN_WORDS = [
+    ['මධ්‍ය මහා විද්‍යාලය', 'Central College'], ['මහා විද්‍යාලය', 'Maha Vidyalaya'], ['කනිෂ්ඨ විද්‍යාලය', 'Junior School'],
+    ['ප්‍රාථමික විද්‍යාලය', 'Primary School'], ['ජාතික පාසල', 'National School'], ['බාලිකා', 'Balika'], ['විද්‍යාලය', 'Vidyalaya']
+  ];
+  const SI_VOWELS = { 'අ': 'a', 'ආ': 'a', 'ඇ': 'a', 'ඈ': 'a', 'ඉ': 'i', 'ඊ': 'i', 'උ': 'u', 'ඌ': 'u', 'එ': 'e', 'ඒ': 'e', 'ඓ': 'ai', 'ඔ': 'o', 'ඕ': 'o', 'ඖ': 'au', 'ඍ': 'ru' };
+  const SI_SIGNS = { 'ා': 'a', 'ැ': 'a', 'ෑ': 'a', 'ි': 'i', 'ී': 'i', 'ු': 'u', 'ූ': 'u', 'ෘ': 'ru', 'ෙ': 'e', 'ේ': 'e', 'ෛ': 'ai', 'ො': 'o', 'ෝ': 'o', 'ෞ': 'au', 'ෲ': 'ru' };
+  const SI_LETTERS = {
+    'ක': 'k', 'ඛ': 'kh', 'ග': 'g', 'ඝ': 'gh', 'ඞ': 'n', 'ඟ': 'ng', 'ච': 'ch', 'ඡ': 'ch', 'ජ': 'j', 'ඣ': 'jh', 'ඤ': 'gn', 'ඥ': 'gn', 'ඦ': 'nj',
+    'ට': 't', 'ඨ': 't', 'ඩ': 'd', 'ඪ': 'd', 'ණ': 'n', 'ඬ': 'nd', 'ත': 'th', 'ථ': 'th', 'ද': 'd', 'ධ': 'dh', 'න': 'n', 'ඳ': 'nd',
+    'ප': 'p', 'ඵ': 'ph', 'බ': 'b', 'භ': 'bh', 'ම': 'm', 'ඹ': 'mb', 'ය': 'y', 'ර': 'r', 'ල': 'l', 'ව': 'w', 'ශ': 'sh', 'ෂ': 'sh',
+    'ස': 's', 'හ': 'h', 'ළ': 'l', 'ෆ': 'f'
+  };
+
+  function toEnglish(text) {
+    let src = String(text || '');
+    EN_WORDS.forEach(([si, en]) => { src = src.split(si).join(en); });
+    src = src.replace(/\u200d/g, '');
+    let out = '';
+    for (let i = 0; i < src.length; i++) {
+      const c = src[i];
+      const next = src[i + 1] || '';
+      if (SI_LETTERS[c]) {
+        out += SI_LETTERS[c];
+        if (next === '්') i++;
+        else if (SI_SIGNS[next]) { out += SI_SIGNS[next]; i++; }
+        else out += 'a';
+      } else if (SI_VOWELS[c]) out += SI_VOWELS[c];
+      else if (c === 'ං') out += 'n';
+      else if (c === 'ඃ') out += 'h';
+      else out += c;
+    }
+    return out.replace(/(^|[\s.(-])([a-z])/g, (m, gap, letter) => gap + letter.toUpperCase());
+  }
+
   // The label for the English subject is written entirely in English.
   function inLabelLanguage(subject, draw) {
     if (!/^(english|ඉංග්‍රීසි)$/i.test(String(subject || '').trim())) return draw();
@@ -699,7 +736,7 @@
       const def = JMC_FIELD_DEFAULTS.find((d) => d.key === f.key);
       return def && f.label === def.labelSi ? { ...f, label: def.labelEn } : f;
     });
-    state.fieldsData = { ...fieldsData, name: fieldsData.nameEn || '', school: fieldsData.schoolEn || '' };
+    state.fieldsData = { ...fieldsData, name: fieldsData.nameEn || toEnglish(fieldsData.name), school: fieldsData.schoolEn || toEnglish(fieldsData.school) };
     if (headerTitle === 'පොත් ලේබලය') state.headerTitle = 'BOOK LABEL';
     try {
       return draw();
@@ -762,7 +799,7 @@
       `;
     }).join('');
 
-    const borderCss = state.borderStyle === 'none' || Number(state.borderWidth) <= 0
+    const borderCss = state.borderStyle === 'none' || state.borderStyle === 'double' || Number(state.borderWidth) <= 0
       ? 'none'
       : `${state.borderWidth}px ${state.borderStyle} ${state.borderColor}`;
 
@@ -777,7 +814,7 @@
     ` : '';
 
     return `
-      <div class="book-label${hasArt() || state.customBgSrc ? ' has-art' : ''}${(theme.stretch && !state.customBgSrc) || theme.lines ? ' framed' : ''}" style="background-color:${bgColor}; border-radius:${state.radius}px; font-family:${font.family};">
+      <div class="book-label${hasArt() || state.customBgSrc ? ' has-art' : ''}${(theme.stretch && !state.customBgSrc) || theme.lines || state.borderStyle === 'double' ? ' framed' : ''}" style="background-color:${bgColor}; border-radius:${state.radius}px; font-family:${font.family};">
         ${bgSrc ? `<img class="book-label-bg-img" src="${escapeHtml(bgSrc)}" alt="" style="${bgStyle()}" />` : ''}
         ${tintAlpha > 0 ? `<div class="book-label-tint" style="background:rgba(255,255,255,${tintAlpha.toFixed(2)});"></div>` : ''}
         ${artAt(artIndex) ? `<img class="book-label-art" src="${escapeHtml(resolveAsset(getArtSrc()))}" alt="" style="height:${state.art.size}%; left:${state.art.x}%; top:${state.art.y}%; opacity:${state.art.opacity / 100};" />` : ''}
@@ -804,6 +841,7 @@
   // Draw at most once per screen frame, so dragging a slider stays smooth.
   let renderFrame = 0;
   function renderPreview() {
+    syncEnglishHints();
     if (!renderFrame) renderFrame = requestAnimationFrame(renderNow);
   }
 
@@ -1121,14 +1159,15 @@
   }
 
   // ==================== FILE UPLOAD & DROPZONES ====================
-  function bindDropzone(dropId, inputId, onLoad) {
+  function bindDropzone(dropId, inputId, onLoad, onMany) {
     const drop = document.getElementById(dropId);
     const input = document.getElementById(inputId);
 
     drop.addEventListener('click', () => input.click());
     input.addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (file) readImageFile(file, onLoad);
+      const files = [...(e.target.files || [])];
+      if (onMany && files.length > 1) onMany(files);
+      else if (files[0]) readImageFile(files[0], onLoad);
       input.value = '';
     });
 
@@ -1145,10 +1184,9 @@
       });
     });
     drop.addEventListener('drop', (e) => {
-      const file = e.dataTransfer.files && e.dataTransfer.files[0];
-      if (file && file.type.startsWith('image/')) {
-        readImageFile(file, onLoad);
-      }
+      const files = [...e.dataTransfer.files].filter((f) => f.type.startsWith('image/'));
+      if (onMany && files.length > 1) onMany(files);
+      else if (files[0]) readImageFile(files[0], onLoad);
     });
   }
 
@@ -1393,7 +1431,7 @@
       ctx.restore();
     }
 
-    const framed = (theme.stretch && !state.customBgSrc) || !!theme.lines;
+    const framed = (theme.stretch && !state.customBgSrc) || !!theme.lines || state.borderStyle === 'double';
     const padX = w * (framed ? 0.062 : 0.042);
     const padY = h * (framed ? 0.085 : 0.045);
     let curY = y + padY;
@@ -1601,7 +1639,7 @@
 
     // Outer label border
     const bw = (Number(state.borderWidth) || 0) * (h / 320);
-    if (state.borderStyle !== 'none' && bw > 0) {
+    if (state.borderStyle !== 'none' && state.borderStyle !== 'double' && bw > 0) {
       ctx.save();
       ctx.strokeStyle = state.borderColor;
       ctx.lineWidth = bw;
@@ -2029,6 +2067,7 @@
     });
     document.getElementById('selectBorderStyle').addEventListener('change', (e) => {
       state.borderStyle = e.target.value;
+      if (state.borderStyle === 'double') blackFrame('double');
       renderPreview();
     });
     bindRange('rangeBorderWidth', 'valBorderWidth', 'borderWidth', (v) => `${v}`);
@@ -2216,7 +2255,7 @@
       document.getElementById(`artVal_${k}`).textContent = `${Math.round(state.art[k])}${k === 'line' || k === 'cut' ? '' : '%'}`;
     });
     document.getElementById('art_lineColor').value = state.art.lineColor || '#1e293b';
-    document.getElementById('artName').textContent = state.pack.length ? `පින්තූර ${state.pack.length}ක් (ලේබලයකට එකක්)` : state.art.name || 'පින්තූරයක් නැත';
+    document.getElementById('artName').textContent = state.pack.length ? `පින්තූර ${state.pack.length}ක් · ලේබල් ${state.cols * state.rows} (එකකට එකක්)` : state.art.name || 'පින්තූරයක් නැත';
     updateTouch();
     syncTextControls();
   }
@@ -2238,13 +2277,19 @@
 
   function bindPack() {
     document.getElementById('btnAnimalPack').addEventListener('click', () => usePack([...window.JMC_PACKS.animals]));
-    document.getElementById('inputPackFiles').addEventListener('change', async (e) => {
-      const files = [...e.target.files].filter((f) => f.type.startsWith('image/')).slice(0, 15);
+    document.getElementById('inputPackFiles').addEventListener('change', (e) => {
+      loadPack([...e.target.files]);
       e.target.value = '';
-      if (!files.length) return;
-      const items = await Promise.all(files.map((f) => new Promise((resolve) => readImageFile(f, resolve, 420))));
-      usePack(items);
     });
+  }
+
+  async function loadPack(list) {
+    const files = list.filter((f) => f.type.startsWith('image/')).slice(0, 40);
+    if (!files.length) return;
+    const items = await Promise.all(files.map((f) => new Promise((resolve) => readImageFile(f, resolve, 420))));
+    usePack(items);
+    const total = getSheetDimensionsMm().cols * getSheetDimensionsMm().rows;
+    showToast(`පින්තූර ${items.length}ක් → ලේබල් ${total}ට`);
   }
 
   function bindArtLayer() {
@@ -2255,7 +2300,7 @@
       state.viewMode = 'single';
       syncControlsFromState();
       fitZoom();
-    });
+    }, loadPack);
     document.getElementById('btnRemoveArt').addEventListener('click', () => {
       Object.assign(state, state.art.before || {});
       state.art = createDefaultState().art;
@@ -2326,9 +2371,15 @@
 
   const EXTRA_INPUTS = { inputNameEn: 'nameEn', inputSchoolEn: 'schoolEn' };
 
+  function syncEnglishHints() {
+    document.getElementById('inputNameEn').placeholder = toEnglish(state.fieldsData.name);
+    document.getElementById('inputSchoolEn').placeholder = toEnglish(state.fieldsData.school);
+  }
+
   function syncExtraControls() {
     Object.entries(EXTRA_INPUTS).forEach(([id, key]) => {
       document.getElementById(id).value = state.fieldsData[key] || '';
+      document.getElementById(id).placeholder = toEnglish(state.fieldsData[key.replace('En', '')]);
     });
     ['zoom', 'x', 'y'].forEach((k) => {
       document.getElementById(`bg_${k}`).value = state.bg[k];
@@ -2336,7 +2387,15 @@
     });
   }
 
+  function blackFrame(style) {
+    Object.assign(state, { borderStyle: style, borderColor: '#000000', borderWidth: style === 'double' ? 2 : 3 });
+    syncControlsFromState();
+    renderPreview();
+  }
+
   function bindExtraControls() {
+    document.getElementById('btnBlackSingle').addEventListener('click', () => blackFrame('solid'));
+    document.getElementById('btnBlackDouble').addEventListener('click', () => blackFrame('double'));
     Object.entries(EXTRA_INPUTS).forEach(([id, key]) => {
       document.getElementById(id).addEventListener('input', (e) => {
         state.fieldsData[key] = e.target.value;
