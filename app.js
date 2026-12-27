@@ -1698,6 +1698,16 @@
     }
 
     let rowTop = cardY + (contentBlockH - rowsH) / 2;
+    // Centred text moves as one block: labels in a column, values lined up beside them.
+    const widest = (weight, pick) => Math.max(0, ...activeFields.map((f, i) => {
+      ctx.font = `${wt(weight)} ${rowSizes[i]}px ${fontName}`;
+      return pick(f);
+    }));
+    const lblMax = widest(700, (f) => ctx.measureText(`${f.label} :`).width);
+    const valMax = widest(600, (f) => {
+      const v = f.key === 'subject' ? subjectOverride : (state.fieldsData[f.key] || '');
+      return v.trim() ? ctx.measureText(v).width : (fieldsW - fPadX * 2) * 0.35;
+    });
     activeFields.forEach((f, idx) => {
       const rawVal = f.key === 'subject' ? subjectOverride : (state.fieldsData[f.key] || '');
       const rowFontSize = rowSizes[idx];
@@ -1711,9 +1721,7 @@
       const gapText = w * 0.016;
 
       if (state.align === 'center') {
-        ctx.font = `${wt(600)} ${rowFontSize}px ${fontName}`;
-        const valW = rawVal.trim() ? ctx.measureText(rawVal).width : availW * 0.35;
-        const totalW = Math.min(availW, lblW + gapText + valW);
+        const totalW = Math.min(availW, lblMax + gapText + valMax);
         const startX = fieldsX + (fieldsW - totalW) / 2;
 
         ctx.font = `${wt(700)} ${rowFontSize}px ${fontName}`;
@@ -1722,7 +1730,7 @@
         ctx.textBaseline = 'middle';
         inkText(ctx, labelText, startX, ry);
 
-        const vx = startX + lblW + gapText;
+        const vx = startX + lblMax + gapText;
         const vw = Math.max(10, startX + totalW - vx);
         if (rawVal.trim()) {
           ctx.font = `${wt(600)} ${rowFontSize}px ${fontName}`;

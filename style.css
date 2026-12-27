@@ -994,9 +994,22 @@ input[type="color"] {
   line-height: 1.32;
 }
 
-.bl-fields.align-center .bl-field-row {
+/* Centred: the whole block (labels and values) sits in the middle, still lined up. */
+.bl-fields.align-center {
+  display: grid;
+  grid-template-columns: max-content minmax(0, max-content);
   justify-content: center;
-  text-align: center;
+  align-content: center;
+  align-items: baseline;
+  column-gap: 1.8cqw;
+}
+
+.bl-fields.align-center .bl-field-row {
+  display: contents;
+}
+
+.bl-fields.align-center .bl-field-value.is-empty {
+  min-width: 30cqw;
 }
 
 .bl-field-label {
