@@ -1216,3 +1216,10 @@ input[type="color"] {
   .a4-sheet { overflow: hidden; height: 296mm !important; min-height: 0 !important; }
   .a4-sheet.landscape { height: 209mm !important; }
 }
+
+/* Choose what a finger drag moves */
+.drag-bar { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 10px; font-size: 12px; font-weight: 600; background: var(--surface); border-bottom: 1px solid var(--border); }
+@media screen {
+  .drag-bar[data-drag="text"] ~ .stage-scroll .bl-fields { outline: 2px dashed var(--brand); outline-offset: 1px; cursor: move; }
+  #singleLabelMount .book-label { cursor: move; }
+}

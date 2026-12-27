@@ -209,7 +209,7 @@
         <!-- TAB 2: IMAGES -->
         <section class="tab-panel" id="panel-images">
           <div class="section-card">
-            <h2 class="section-title">අකුරු යටින් පින්තූරය (PNG / JPG)</h2>
+            <h2 class="section-title">ඔයාගේ රූපය (අකුරු යටින්)</h2>
             <div class="dropzone" id="artDropzone">
               <strong>පින්තූරයක් තෝරන්න</strong>
               <small>තනි ලේබලය මත ඇඟිල්ලෙන් ඇදලා තැන හදන්න</small>
@@ -220,6 +220,10 @@
               <button type="button" class="btn btn-sm btn-danger" id="btnRemoveArt">ඉවත්</button>
             </div>
             <div class="field-grid">
+              <div class="field full">
+                <label>පසුබිම අයින් කිරීම (0 = නැත) <span class="field-value-badge" id="artVal_cut">0</span></label>
+                <input type="range" id="art_cut" min="0" max="100" step="2" />
+              </div>
               <div class="field full">
                 <label>ප්‍රමාණය <span class="field-value-badge" id="artVal_size">0%</span></label>
                 <input type="range" id="art_size" min="20" max="200" step="2" />
@@ -245,6 +249,25 @@
                 <input type="color" id="art_lineColor" style="width:100%;" />
               </div>
             </div>
+          </div>
+
+          <div class="section-card">
+            <h2 class="section-title">විස්තර කොටුවේ තැන (නම, පාසල...)</h2>
+            <div class="field-grid">
+              <div class="field full">
+                <label>වම / දකුණ <span class="field-value-badge" id="textVal_x">0</span></label>
+                <input type="range" id="text_x" min="-60" max="60" step="1" />
+              </div>
+              <div class="field full">
+                <label>උඩ / පහළ <span class="field-value-badge" id="textVal_y">0</span></label>
+                <input type="range" id="text_y" min="-60" max="60" step="1" />
+              </div>
+              <div class="field full">
+                <label>පළල (මායිම) <span class="field-value-badge" id="textVal_w">0</span></label>
+                <input type="range" id="text_w" min="35" max="100" step="1" />
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm" id="btnResetText">මුල් තැනට</button>
           </div>
 
           <div class="section-card">
@@ -566,6 +589,14 @@
           <span class="stage-zoom-val" id="zoomVal">72%</span>
           <button type="button" class="btn btn-sm" id="btnZoomIn" aria-label="Zoom in">+</button>
           <button type="button" class="btn btn-sm" id="btnZoomFit" data-i18n="btnFit">Fit</button>
+        </div>
+      </div>
+
+      <div class="drag-bar no-print" id="stageScrollMark">
+        <span>ඇඟිල්ලෙන් ඇදින්නේ:</span>
+        <div class="segmented">
+          <button type="button" id="dragArtBtn" class="active">රූපය</button>
+          <button type="button" id="dragTextBtn">විස්තර</button>
         </div>
       </div>
 

@@ -302,7 +302,8 @@
       radius: 10,
       fontId: 'Noto Sans Sinhala',
       fontScale: 100,
-      art: { src: '', name: '', size: 70, x: 80, y: 60, opacity: 100, line: 4, lineColor: '#ffffff' },
+      art: { src: '', name: '', size: 70, x: 80, y: 60, opacity: 100, line: 4, lineColor: '#ffffff', cut: 0 },
+      text: { x: 0, y: 0, w: 100 },
       sizes: { title: 100, name: 100, school: 100, grade: 100, subject: 100, other: 100 },
       lineStyle: 'dotted',
       align: 'left',
@@ -436,10 +437,65 @@
   // Outline that follows the shape of the picture (transparent PNG), baked once and cached.
   let artCache = { key: '', url: '', img: null };
 
+  // Erase a plain background: spread inwards from the edges over similar colours, then crop.
+  function cutBackground(img, strength) {
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const data = ctx.getImageData(0, 0, w, h);
+    const px = data.data;
+    const limit = (strength * 1.6) ** 2;
+    const seen = new Uint8Array(w * h);
+    const stack = [];
+    const push = (i, seed) => {
+      if (seen[i]) return;
+      const o = i * 4;
+      const s = seed * 4;
+      const clear = px[o + 3] < 8;
+      const d = (px[o] - px[s]) ** 2 + (px[o + 1] - px[s + 1]) ** 2 + (px[o + 2] - px[s + 2]) ** 2;
+      if (!clear && d > limit) return;
+      seen[i] = 1;
+      stack.push(i, seed);
+    };
+    for (let x = 0; x < w; x++) { push(x, x); push((h - 1) * w + x, (h - 1) * w + x); }
+    for (let y = 0; y < h; y++) { push(y * w, y * w); push(y * w + w - 1, y * w + w - 1); }
+    // Seed colours must stay readable, so alpha is cleared only after the fill.
+    while (stack.length) {
+      const seed = stack.pop();
+      const i = stack.pop();
+      const x = i % w;
+      if (x > 0) push(i - 1, seed);
+      if (x < w - 1) push(i + 1, seed);
+      if (i >= w) push(i - w, seed);
+      if (i < w * (h - 1)) push(i + w, seed);
+    }
+    let left = w, right = -1, top = h, bottom = -1;
+    for (let i = 0; i < w * h; i++) {
+      if (seen[i]) { px[i * 4 + 3] = 0; continue; }
+      const x = i % w;
+      const y = (i - x) / w;
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
+      if (y > bottom) bottom = y;
+    }
+    if (right < 0) return img;
+    ctx.putImageData(data, 0, 0);
+    const out = document.createElement('canvas');
+    out.width = right - left + 1;
+    out.height = bottom - top + 1;
+    out.getContext('2d').drawImage(canvas, left, top, out.width, out.height, 0, 0, out.width, out.height);
+    return out;
+  }
+
   function getArtSrc() {
-    const { src, line = 4, lineColor = '#ffffff' } = state.art;
-    if (!src || !line) return src;
-    const key = `${line}|${lineColor}|${src}`;
+    const { src, line = 4, lineColor = '#ffffff', cut = 0 } = state.art;
+    if (!src || (!line && !cut)) return src;
+    const key = `${line}|${lineColor}|${cut}|${src}`;
     if (artCache.key === key) return artCache.url || src;
     if (!artCache.img || artCache.img.dataset.src !== src) {
       const img = new Image();
@@ -451,14 +507,15 @@
     const img = artCache.img;
     if (!img.complete || !img.naturalWidth) return src;
 
-    const w = img.naturalWidth;
-    const h = img.naturalHeight;
-    const r = Math.max(1, Math.round((Math.max(w, h) * line) / 400));
+    const pic = cut ? cutBackground(img, cut) : img;
+    const w = pic.naturalWidth || pic.width;
+    const h = pic.naturalHeight || pic.height;
+    const r = Math.round((Math.max(w, h) * line) / 400);
     const shape = document.createElement('canvas');
     shape.width = w;
     shape.height = h;
     const sctx = shape.getContext('2d');
-    sctx.drawImage(img, 0, 0);
+    sctx.drawImage(pic, 0, 0);
     sctx.globalCompositeOperation = 'source-in';
     sctx.fillStyle = lineColor;
     sctx.fillRect(0, 0, w, h);
@@ -471,9 +528,17 @@
       const a = (i / 32) * Math.PI * 2;
       ctx.drawImage(shape, r + Math.cos(a) * r, r + Math.sin(a) * r);
     }
-    ctx.drawImage(img, r, r);
+    ctx.drawImage(pic, r, r);
     artCache = { key, url: out.toDataURL('image/png'), img };
     return artCache.url;
+  }
+
+  function textBoxStyle() {
+    const { x, y, w } = state.text;
+    let css = '';
+    if (x || y) css += `transform:translate(${x}cqw, ${y}cqh);`;
+    if (w < 100) css += `max-width:${w}%;${state.layout === 'top' || state.layout === 'card' ? 'align-self:flex-start;' : ''}`;
+    return css;
   }
 
   function getActiveFont() {
@@ -610,7 +675,7 @@
                 <img src="${escapeHtml(resolveAsset(getPhotoSrc()))}" alt="" style="transform:${imgTransform};" />
               </div>
             ` : ''}
-            <div class="bl-fields align-${state.align}" style="background:${hexToRgba(state.cardBg, cardAlpha)};">
+            <div class="bl-fields align-${state.align}" style="background:${hexToRgba(state.cardBg, cardAlpha)};${textBoxStyle()}">
               ${fieldsHtml}
             </div>
           </div>
@@ -1322,6 +1387,10 @@
       fieldsH = bodyH - ph - h * 0.02;
     }
 
+    fieldsW = Math.min(fieldsW, bodyW * (state.text.w / 100));
+    fieldsX += w * (state.text.x / 100);
+    fieldsY += h * (state.text.y / 100);
+
     // Fields card background
     const cardAlpha = (Number(state.cardOpacity) || 0) / 100;
     const activeFields = state.fieldsConfig.filter((f) => {
@@ -1975,16 +2044,41 @@
   }
 
   // Free picture layer under the text: upload, sliders, and drag on the single preview.
-  const ART_KEYS = ['size', 'x', 'y', 'opacity', 'line'];
+  const ART_KEYS = ['size', 'x', 'y', 'opacity', 'line', 'cut'];
+  const TEXT_KEYS = ['x', 'y', 'w'];
+  let dragTarget = 'art';
+
+  function syncTextControls() {
+    TEXT_KEYS.forEach((k) => {
+      document.getElementById(`text_${k}`).value = state.text[k];
+      document.getElementById(`textVal_${k}`).textContent = `${Math.round(state.text[k])}%`;
+    });
+  }
+
+  function setDragTarget(target) {
+    dragTarget = target;
+    document.getElementById('dragArtBtn').classList.toggle('active', target === 'art');
+    document.getElementById('dragTextBtn').classList.toggle('active', target === 'text');
+    document.getElementById('stageScrollMark').dataset.drag = target;
+    updateTouch();
+  }
+
+  function updateTouch() {
+    const on = dragTarget === 'text' || !!state.art.src;
+    ['singleLabelMount', 'a4Sheet'].forEach((id) => {
+      document.getElementById(id).style.touchAction = on ? 'none' : '';
+    });
+  }
 
   function syncArtControls() {
     ART_KEYS.forEach((k) => {
       document.getElementById(`art_${k}`).value = state.art[k];
-      document.getElementById(`artVal_${k}`).textContent = `${Math.round(state.art[k])}${k === 'line' ? '' : '%'}`;
+      document.getElementById(`artVal_${k}`).textContent = `${Math.round(state.art[k])}${k === 'line' || k === 'cut' ? '' : '%'}`;
     });
     document.getElementById('art_lineColor').value = state.art.lineColor || '#ffffff';
     document.getElementById('artName').textContent = state.art.name || 'පින්තූරයක් නැත';
-    document.getElementById('singleLabelMount').style.touchAction = state.art.src ? 'none' : '';
+    updateTouch();
+    syncTextControls();
   }
 
   function bindArtLayer() {
@@ -2018,24 +2112,52 @@
       renderPreview();
     });
 
-    const mount = document.getElementById('singleLabelMount');
-    let drag = null;
-    mount.addEventListener('pointerdown', (e) => {
-      if (!state.art.src) return;
-      e.preventDefault();
-      mount.setPointerCapture(e.pointerId);
-      drag = { px: e.clientX, py: e.clientY, x: state.art.x, y: state.art.y };
+    document.getElementById('dragArtBtn').addEventListener('click', () => setDragTarget('art'));
+    document.getElementById('dragTextBtn').addEventListener('click', () => setDragTarget('text'));
+    TEXT_KEYS.forEach((k) => {
+      document.getElementById(`text_${k}`).addEventListener('input', (e) => {
+        state.text = { ...state.text, [k]: Number(e.target.value) };
+        syncTextControls();
+        renderPreview();
+      });
     });
-    mount.addEventListener('pointermove', (e) => {
-      if (!drag) return;
-      const box = mount.getBoundingClientRect();
-      const clamp = (v) => Math.round(Math.max(0, Math.min(100, v)));
-      state.art.x = clamp(drag.x + ((e.clientX - drag.px) / box.width) * 100);
-      state.art.y = clamp(drag.y + ((e.clientY - drag.py) / box.height) * 100);
-      syncArtControls();
+    document.getElementById('btnResetText').addEventListener('click', () => {
+      state.text = createDefaultState().text;
+      syncTextControls();
       renderPreview();
     });
-    ['pointerup', 'pointercancel'].forEach((n) => mount.addEventListener(n, () => { drag = null; }));
+
+    // Drag works on the single label and on any label in the A4 sheet.
+    let drag = null;
+    ['singleLabelMount', 'a4Sheet'].forEach((id) => {
+      const host = document.getElementById(id);
+      host.addEventListener('pointerdown', (e) => {
+        const label = e.target.closest('.book-label');
+        if (!label || (dragTarget === 'art' && !state.art.src)) return;
+        e.preventDefault();
+        host.setPointerCapture(e.pointerId);
+        const from = dragTarget === 'art' ? state.art : state.text;
+        drag = { px: e.clientX, py: e.clientY, x: from.x, y: from.y, box: label.getBoundingClientRect() };
+      });
+      host.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const min = dragTarget === 'art' ? 0 : -60;
+        const max = dragTarget === 'art' ? 100 : 60;
+        const clamp = (v) => Math.round(Math.max(min, Math.min(max, v)));
+        const x = clamp(drag.x + ((e.clientX - drag.px) / drag.box.width) * 100);
+        const y = clamp(drag.y + ((e.clientY - drag.py) / drag.box.height) * 100);
+        if (dragTarget === 'art') {
+          Object.assign(state.art, { x, y });
+          syncArtControls();
+        } else {
+          state.text = { ...state.text, x, y };
+          syncTextControls();
+        }
+        renderPreview();
+      });
+      ['pointerup', 'pointercancel'].forEach((n) => host.addEventListener(n, () => { drag = null; }));
+    });
+    setDragTarget('art');
   }
 
   // ==================== INIT ====================
