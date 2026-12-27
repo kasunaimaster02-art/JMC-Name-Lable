@@ -439,16 +439,59 @@
   }
 
   // Per-field sizes in % of label height, shrunk together only if the rows would not fit.
-  function getRowSizes(fields) {
+  // Set by getRowSizes: big letters need the rows packed closer together.
+  let tightRows = false;
+  const measurer = document.createElement('canvas').getContext('2d');
+
+  function isFramed() {
+    const theme = getActiveTheme();
+    return (theme.stretch && !state.customBgSrc) || !!theme.lines || state.borderStyle === 'double';
+  }
+
+  function titleBandHeight() {
+    return Math.max(9, 6 * ((Number(state.fontScale) || 100) / 100) * sizeOf('title') * 1.4) + 4;
+  }
+
+  function getRowSizes(fields, subject) {
     const n = fields.length;
-    const base = (n <= 3 ? 6.4 : n === 4 ? 5.6 : n === 5 ? 4.9 : 4.35) * ((Number(state.fontScale) || 100) / 100);
-    const sizes = fields.map((f) => base * sizeOf(f.key));
+    const scale = (Number(state.fontScale) || 100) / 100;
+    const base = (n <= 3 ? 6.4 : n === 4 ? 5.6 : n === 5 ? 4.9 : 4.35) * scale;
+    let sizes = fields.map((f) => base * sizeOf(f.key));
+    const shrunk = 100 - (Number(state.frameH) || 100);
+    const sum = sizes.reduce((a, b) => a + b, 0);
+    const photoOnTop = state.layout === 'top' && state.showPhoto && !!getPhotoSrc();
     // A smaller frame leaves less height for the rows.
-    let room = (state.showHeader ? 56 : 74) - (100 - (Number(state.frameH) || 100));
-    if (state.layout === 'top' && state.showPhoto && getPhotoSrc()) room *= 0.55;
-    const need = sizes.reduce((a, b) => a + b * 1.48, 0);
-    const fit = need > room ? room / need : 1;
-    return sizes.map((v) => v * fit);
+    let room = (state.showHeader ? 56 : 74) - shrunk;
+    if (photoOnTop) room *= 0.55;
+    tightRows = sum * 1.48 > room;
+    let line = 1.48;
+    if (tightRows) {
+      line = 1.25;
+      room = 97 - 2 * (isFramed() ? 8.5 : 3) - (state.showHeader ? titleBandHeight() + 1.5 : 0) - 0.4 * (n - 1) - shrunk;
+      if (photoOnTop) room *= 0.55;
+    }
+    const fit = sum * line > room ? room / (sum * line) : 1;
+    sizes = sizes.map((v) => v * fit);
+
+    // Enlarged text must not be cut off: a long row shrinks just enough to fit the width.
+    const dim = getSheetDimensionsMm();
+    const aspect = dim.labelW / dim.labelH;
+    const sidePhoto = (state.layout === 'left' || state.layout === 'right') && state.showPhoto && !!getPhotoSrc();
+    const avail = 100 * aspect * ((Number(state.frameW) || 100) / 100) * (isFramed() ? 0.79 : 0.82) *
+      (sidePhoto ? 0.6 : 1) * (state.text.w / 100) - 1.8 * aspect;
+    const font = labelFontStack(getActiveFont());
+    const width = (text, weight) => {
+      measurer.font = `${state.boldText === false ? 400 : weight} 100px ${font}`;
+      return measurer.measureText(text).width / 100;
+    };
+    const widestLabel = state.align === 'center' ? Math.max(0, ...fields.map((f) => width(`${f.label} :`, 700))) : 0;
+    return sizes.map((v, i) => {
+      const f = fields[i];
+      if (scale * sizeOf(f.key) <= 1) return v;
+      const value = f.key === 'subject' ? subject : (state.fieldsData[f.key] || '');
+      const need = (widestLabel || width(`${f.label} :`, 700)) + width(value || '', 600);
+      return need > 0 ? Math.min(v, avail / need) : v;
+    });
   }
 
   // Several stickers give each label its own picture; otherwise one picture repeats.
@@ -875,7 +918,7 @@
       return val.trim() !== '' || state.showEmptyFields;
     });
 
-    const rowSizes = getRowSizes(activeFields);
+    const rowSizes = getRowSizes(activeFields, subjectOverride);
 
     const fieldsHtml = activeFields.map((f, i) => {
       const rawVal = f.key === 'subject' ? subjectOverride : (state.fieldsData[f.key] || '');
@@ -904,7 +947,7 @@
     ` : '';
 
     return `
-      <div class="book-label${state.boldText === false ? ' text-regular' : ''}${hasArt() || state.customBgSrc ? ' has-art' : ''}${(theme.stretch && !state.customBgSrc) || theme.lines || state.borderStyle === 'double' ? ' framed' : ''}" style="background-color:${bgColor}; border-radius:${frameGap().y < 0 ? 0 : state.radius}px; font-family:${labelFontStack(font)};">
+      <div class="book-label${tightRows ? ' tight' : ''}${state.boldText === false ? ' text-regular' : ''}${hasArt() || state.customBgSrc ? ' has-art' : ''}${(theme.stretch && !state.customBgSrc) || theme.lines || state.borderStyle === 'double' ? ' framed' : ''}" style="background-color:${bgColor}; border-radius:${frameGap().y < 0 ? 0 : state.radius}px; font-family:${labelFontStack(font)};">
         ${bgSrc ? `<img class="book-label-bg-img" src="${escapeHtml(bgSrc)}" alt="" style="${bgStyle()}" />` : ''}
         ${tintAlpha > 0 ? `<div class="book-label-tint" style="background:rgba(255,255,255,${tintAlpha.toFixed(2)});"></div>` : ''}
         ${artAt(artIndex) ? `<img class="book-label-art" src="${escapeHtml(resolveAsset(getArtSrc()))}" alt="" style="height:${state.art.size}%; left:${state.art.x}%; top:${state.art.y}%; opacity:${state.art.opacity / 100};" />` : ''}
@@ -1545,16 +1588,22 @@
       ctx.restore();
     }
 
+    const activeFields = state.fieldsConfig.filter((f) => {
+      if (!f.visible) return false;
+      const val = f.key === 'subject' ? subjectOverride : (state.fieldsData[f.key] || '');
+      return val.trim() !== '' || state.showEmptyFields;
+    });
+    const rowPercents = getRowSizes(activeFields, subjectOverride);
     const framed = (theme.stretch && !state.customBgSrc) || !!theme.lines || state.borderStyle === 'double';
     const padX = w * ((framed ? 0.062 : 0.042) * (frameSize().w / 100) + frameGap().x / 100);
-    const padY = h * ((framed ? 0.085 : 0.045) * (frameSize().h / 100) + frameGap().y / 100);
+    const padY = h * ((framed ? 0.085 : tightRows ? 0.03 : 0.045) * (frameSize().h / 100) + frameGap().y / 100);
     let curY = y + padY;
     const innerW = w - padX * 2;
-    const gapY = h * 0.03;
+    const gapY = h * (tightRows ? 0.015 : 0.03);
 
     // Header Banner
     if (state.showHeader) {
-      const headerH = h * 0.16;
+      const headerH = tightRows ? h * (titleBandHeight() / 100) : h * 0.16;
       const hdrRadius = h * 0.025;
       traceRoundedRect(ctx, x + padX, curY, innerW, headerH, hdrRadius);
       ctx.fillStyle = state.primaryColor;
@@ -1678,16 +1727,13 @@
 
     // Fields card background
     const cardAlpha = (Number(state.cardOpacity) || 0) / 100;
-    const activeFields = state.fieldsConfig.filter((f) => {
-      if (!f.visible) return false;
-      const val = f.key === 'subject' ? subjectOverride : (state.fieldsData[f.key] || '');
-      return val.trim() !== '' || state.showEmptyFields;
-    });
 
     const fPadX = w * 0.032;
-    const fPadY = h * 0.028;
-    const rowSizes = getRowSizes(activeFields).map((v) => v * (h / 100));
-    const rowsH = rowSizes.reduce((a, b) => a + b * 1.48, 0);
+    const fPadY = h * (tightRows ? 0.01 : 0.028);
+    const line = tightRows ? 1.25 : 1.48;
+    const rowGap = tightRows ? h * 0.004 : 0;
+    const rowSizes = rowPercents.map((v) => v * (h / 100));
+    const rowsH = rowSizes.reduce((a, b) => a + b * line + rowGap, 0);
     const contentBlockH = Math.min(fieldsH, rowsH + fPadY * 2);
     const cardY = fieldsY + (fieldsH - contentBlockH) / 2;
 
@@ -1711,8 +1757,8 @@
     activeFields.forEach((f, idx) => {
       const rawVal = f.key === 'subject' ? subjectOverride : (state.fieldsData[f.key] || '');
       const rowFontSize = rowSizes[idx];
-      const ry = rowTop + rowFontSize * 1.48 * 0.56;
-      rowTop += rowFontSize * 1.48;
+      const ry = rowTop + rowFontSize * line * 0.56;
+      rowTop += rowFontSize * line + rowGap;
       const labelText = `${f.label} :`;
       const availW = fieldsW - fPadX * 2;
 
@@ -1737,7 +1783,7 @@
           ctx.fillStyle = state.textColor;
           drawTruncatedText(ctx, rawVal, vx, ry, vw);
         }
-        drawFieldUnderline(ctx, vx, ry + rowFontSize * 0.72, vw, h);
+        drawFieldUnderline(ctx, vx, ry + rowFontSize * (tightRows ? 0.62 : 0.72), vw, h);
       } else {
         const lx = fieldsX + fPadX;
         ctx.font = `${wt(700)} ${rowFontSize}px ${fontName}`;
@@ -1753,7 +1799,7 @@
           ctx.fillStyle = state.textColor;
           drawTruncatedText(ctx, rawVal, vx, ry, vw);
         }
-        drawFieldUnderline(ctx, vx, ry + rowFontSize * 0.72, vw, h);
+        drawFieldUnderline(ctx, vx, ry + rowFontSize * (tightRows ? 0.62 : 0.72), vw, h);
       }
     });
 

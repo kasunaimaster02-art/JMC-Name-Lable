@@ -1266,3 +1266,10 @@ input[type="color"] {
 
 /* Regular (not bold) label text */
 .book-label.text-regular, .book-label.text-regular * { font-weight: 400 !important; }
+
+/* Big letters: rows packed closer so the text can really grow */
+.book-label.tight:not(.framed) .book-label-inner { padding-top: 3cqh; padding-bottom: 3cqh; }
+.book-label.tight .book-label-inner { gap: 1.5cqh; }
+.book-label.tight .bl-fields { padding-top: 1cqh; padding-bottom: 1cqh; row-gap: 0.4cqh; }
+.book-label.tight .bl-field-row { line-height: 1.2; }
+.book-label.tight .bl-field-value { padding-bottom: 0.2cqh; }
