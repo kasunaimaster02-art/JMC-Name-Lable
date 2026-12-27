@@ -173,6 +173,10 @@ const JMC_GRID_PRESETS = [
 
 const JMC_FONTS = [
   { id: 'Noto Sans Sinhala', label: 'Noto Sans Sinhala (Clean)', family: "'Noto Sans Sinhala', 'Nunito', sans-serif" },
+  { id: 'Noto Serif Sinhala', label: 'Noto Serif (පත්තර / පොත් අකුරු)', family: "'Noto Serif Sinhala', serif" },
+  { id: 'Yaldevi', label: 'Yaldevi (පටු නවීන)', family: "'Yaldevi', 'Noto Sans Sinhala', sans-serif" },
+  { id: 'Maname', label: 'Maname (සාම්ප්‍රදායික අතකුරු)', family: "'Maname', 'Noto Serif Sinhala', serif" },
+  { id: 'Stick No Bills', label: 'Stick No Bills (පෝස්ටර් අකුරු)', family: "'Stick No Bills', 'Noto Sans Sinhala', sans-serif" },
   { id: 'Abhaya Libre', label: 'Abhaya Libre (Classic Serif)', family: "'Abhaya Libre', 'Georgia', serif" },
   { id: 'Gemunu Libre', label: 'Gemunu Libre (Bold Modern)', family: "'Gemunu Libre', 'Poppins', sans-serif" },
   { id: 'Fredoka', label: 'Fredoka (Playful Kids)', family: "'Fredoka', 'Noto Sans Sinhala', sans-serif" },
