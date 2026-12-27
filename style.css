@@ -1250,3 +1250,6 @@ input[type="color"] {
   .a4-sheet.extra { margin-top: 0 !important; }
   #printSheetContainer .a4-sheet:not(:last-child) { break-after: page; page-break-after: always; }
 }
+
+/* Regular (not bold) label text */
+.book-label.text-regular, .book-label.text-regular * { font-weight: 400 !important; }

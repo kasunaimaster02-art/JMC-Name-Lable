@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Abhaya+Libre:wght@500;700;800&family=Fredoka:wght@500;600;700&family=Gemunu+Libre:wght@500;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=11" />
+  <link href="https://fonts.googleapis.com/css2?family=Abhaya+Libre:wght@500;700;800&family=Fredoka:wght@500;600;700&family=Gemunu+Libre:wght@500;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800&family=Poppins:wght@500;600;700;800&family=Tinos:wght@400;700&family=Arimo:wght@400;700&family=Carlito:wght@400;700&family=Gelasio:wght@400;700&family=Playfair+Display:wght@400;700&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=12" />
   <style id="dynamicPageRule">@page { size: A4 portrait; margin: 0; }</style>
 </head>
 <body>
@@ -497,6 +497,13 @@
                 <select id="selectFont"></select>
               </div>
               <div class="field full">
+                <label for="selectEnFont">ඉංග්‍රීසි අකුරු (English font)</label>
+                <select id="selectEnFont"></select>
+              </div>
+              <div class="field full">
+                <label class="toggle-row"><span>අකුරු Bold (තද)</span><input type="checkbox" id="toggleBoldText" checked /></label>
+              </div>
+              <div class="field full">
                 <label><span data-i18n="lblFontScale">අකුරු ප්‍රමාණය</span> <span class="field-value-badge" id="valFontScale">100%</span></label>
                 <input type="range" id="rangeFontScale" min="75" max="135" step="2" />
               </div>
@@ -665,7 +672,7 @@
           <button type="button" id="dragArtBtn">රූපය</button>
           <button type="button" id="dragTextBtn">විස්තර</button>
         </div>
-        <small class="app-version">v11</small>
+        <small class="app-version">v12</small>
       </div>
 
       <div class="stage-scroll" id="stageScroll">
@@ -691,10 +698,10 @@
 
   <!-- jsPDF for direct client-side print-ready PDF export (falls back cleanly to browser print) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-  <script src="assets-bundle.js?v=11"></script>
-  <script src="templates.js?v=11"></script>
-  <script src="themes-kids.js?v=11"></script>
-  <script src="app.js?v=11"></script>
-  <script src="pwa.js?v=11"></script>
+  <script src="assets-bundle.js?v=12"></script>
+  <script src="templates.js?v=12"></script>
+  <script src="themes-kids.js?v=12"></script>
+  <script src="app.js?v=12"></script>
+  <script src="pwa.js?v=12"></script>
 </body>
 </html>

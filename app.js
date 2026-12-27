@@ -313,6 +313,8 @@
       labelWcm: 9,
       labelHcm: 5,
       labelCount: 0,
+      enFontId: 'times',
+      boldText: true,
       sizes: { title: 100, name: 100, school: 100, grade: 100, subject: 100, other: 100 },
       lineStyle: 'dotted',
       align: 'left',
@@ -675,6 +677,22 @@
     return { x: (100 - size.w) / 2, y: (100 - size.h) / 2 };
   }
 
+  // English letters and digits use this font; Sinhala falls through to the main font.
+  const EN_FONTS = [
+    ['times', 'Times New Roman', "'Times New Roman', Tinos"],
+    ['arial', 'Arial', 'Arial, Arimo'],
+    ['calibri', 'Calibri', 'Calibri, Carlito'],
+    ['georgia', 'Georgia', 'Georgia, Gelasio'],
+    ['playfair', 'Playfair Display (Stylish)', "'Playfair Display'"],
+    ['comic', 'Comic (Kids)', "'Comic Sans MS', 'Comic Neue'"],
+    ['same', 'සිංහල font එකම', '']
+  ];
+
+  function labelFontStack(font) {
+    const en = EN_FONTS.find((f) => f[0] === state.enFontId) || EN_FONTS[0];
+    return en[2] ? `${en[2]}, ${font.family}` : font.family;
+  }
+
   function getActiveFont() {
     return JMC_FONTS.find((f) => f.id === state.fontId) || JMC_FONTS[0];
   }
@@ -886,7 +904,7 @@
     ` : '';
 
     return `
-      <div class="book-label${hasArt() || state.customBgSrc ? ' has-art' : ''}${(theme.stretch && !state.customBgSrc) || theme.lines || state.borderStyle === 'double' ? ' framed' : ''}" style="background-color:${bgColor}; border-radius:${frameGap().y < 0 ? 0 : state.radius}px; font-family:${font.family};">
+      <div class="book-label${state.boldText === false ? ' text-regular' : ''}${hasArt() || state.customBgSrc ? ' has-art' : ''}${(theme.stretch && !state.customBgSrc) || theme.lines || state.borderStyle === 'double' ? ' framed' : ''}" style="background-color:${bgColor}; border-radius:${frameGap().y < 0 ? 0 : state.radius}px; font-family:${labelFontStack(font)};">
         ${bgSrc ? `<img class="book-label-bg-img" src="${escapeHtml(bgSrc)}" alt="" style="${bgStyle()}" />` : ''}
         ${tintAlpha > 0 ? `<div class="book-label-tint" style="background:rgba(255,255,255,${tintAlpha.toFixed(2)});"></div>` : ''}
         ${artAt(artIndex) ? `<img class="book-label-art" src="${escapeHtml(resolveAsset(getArtSrc()))}" alt="" style="height:${state.art.size}%; left:${state.art.x}%; top:${state.art.y}%; opacity:${state.art.opacity / 100};" />` : ''}
@@ -1220,6 +1238,10 @@
     document.getElementById('inputCardBg').value = state.cardBg;
     document.getElementById('inputBorderColor').value = state.borderColor;
     document.getElementById('selectFont').value = state.fontId;
+    const enSel = document.getElementById('selectEnFont');
+    enSel.innerHTML = EN_FONTS.map((f) => `<option value="${f[0]}">${f[1]}</option>`).join('');
+    enSel.value = state.enFontId;
+    document.getElementById('toggleBoldText').checked = state.boldText !== false;
     document.getElementById('rangeFontScale').value = state.fontScale;
     document.getElementById('valFontScale').textContent = `${state.fontScale}%`;
     document.getElementById('selectLineStyle').value = state.lineStyle;
@@ -1490,7 +1512,8 @@
   function paintLabel(ctx, x, y, w, h, subjectOverride, assets) {
     const theme = getActiveTheme();
     const font = getActiveFont();
-    const fontName = `'${font.id}', 'Noto Sans Sinhala', sans-serif`;
+    const fontName = labelFontStack({ family: `'${font.id}', 'Noto Sans Sinhala', sans-serif` });
+    const wt = (n) => (state.boldText === false ? 400 : n);
     const radiusPx = frameGap().y < 0 ? 0 : Math.min(Math.min(w, h) * 0.25, (state.radius / 10) * (h * 0.045));
     const scaleFactor = (Number(state.fontScale) || 100) / 100;
 
@@ -1548,7 +1571,7 @@
       let rightEdge = x + padX + innerW - w * 0.026;
       if (state.yearBadge) {
         const pillFontSize = h * 0.048 * scaleFactor;
-        ctx.font = `800 ${pillFontSize}px ${fontName}`;
+        ctx.font = `${wt(800)} ${pillFontSize}px ${fontName}`;
         const pillTextW = ctx.measureText(state.yearBadge).width;
         const pillW = pillTextW + w * 0.05;
         const pillH = headerH * 0.68;
@@ -1567,7 +1590,7 @@
 
       // Header title
       const titleFontSize = h * 0.06 * scaleFactor * sizeOf('title');
-      ctx.font = `800 ${titleFontSize}px ${fontName}`;
+      ctx.font = `${wt(800)} ${titleFontSize}px ${fontName}`;
       ctx.fillStyle = getContrastText(state.primaryColor);
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
@@ -1683,17 +1706,17 @@
       const labelText = `${f.label} :`;
       const availW = fieldsW - fPadX * 2;
 
-      ctx.font = `700 ${rowFontSize}px ${fontName}`;
+      ctx.font = `${wt(700)} ${rowFontSize}px ${fontName}`;
       const lblW = ctx.measureText(labelText).width;
       const gapText = w * 0.016;
 
       if (state.align === 'center') {
-        ctx.font = `600 ${rowFontSize}px ${fontName}`;
+        ctx.font = `${wt(600)} ${rowFontSize}px ${fontName}`;
         const valW = rawVal.trim() ? ctx.measureText(rawVal).width : availW * 0.35;
         const totalW = Math.min(availW, lblW + gapText + valW);
         const startX = fieldsX + (fieldsW - totalW) / 2;
 
-        ctx.font = `700 ${rowFontSize}px ${fontName}`;
+        ctx.font = `${wt(700)} ${rowFontSize}px ${fontName}`;
         ctx.fillStyle = state.primaryColor;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
@@ -1702,14 +1725,14 @@
         const vx = startX + lblW + gapText;
         const vw = Math.max(10, startX + totalW - vx);
         if (rawVal.trim()) {
-          ctx.font = `600 ${rowFontSize}px ${fontName}`;
+          ctx.font = `${wt(600)} ${rowFontSize}px ${fontName}`;
           ctx.fillStyle = state.textColor;
           drawTruncatedText(ctx, rawVal, vx, ry, vw);
         }
         drawFieldUnderline(ctx, vx, ry + rowFontSize * 0.72, vw, h);
       } else {
         const lx = fieldsX + fPadX;
-        ctx.font = `700 ${rowFontSize}px ${fontName}`;
+        ctx.font = `${wt(700)} ${rowFontSize}px ${fontName}`;
         ctx.fillStyle = state.primaryColor;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
@@ -1718,7 +1741,7 @@
         const vx = lx + lblW + gapText;
         const vw = Math.max(10, fieldsX + fieldsW - fPadX - vx);
         if (rawVal.trim()) {
-          ctx.font = `600 ${rowFontSize}px ${fontName}`;
+          ctx.font = `${wt(600)} ${rowFontSize}px ${fontName}`;
           ctx.fillStyle = state.textColor;
           drawTruncatedText(ctx, rawVal, vx, ry, vw);
         }
@@ -2155,6 +2178,14 @@
     });
 
     // Typography & Border
+    document.getElementById('selectEnFont').addEventListener('change', (e) => {
+      state.enFontId = e.target.value;
+      renderPreview();
+    });
+    document.getElementById('toggleBoldText').addEventListener('change', (e) => {
+      state.boldText = e.target.checked;
+      renderPreview();
+    });
     document.getElementById('selectFont').addEventListener('change', (e) => {
       state.fontId = e.target.value;
       renderPreview();
