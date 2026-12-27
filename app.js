@@ -63,7 +63,7 @@
       secCrest: 'පාසල් ලාංඡනය / Sticker',
       lblShowCrest: 'ලාංඡනය පෙන්වන්න',
       dropCrestTitle: 'ලෝගෝ / Crest Upload කරන්න',
-      secCustomBg: 'අභිරුචි පසුබිම් පින්තූරය',
+      secCustomBg: 'පසුබිම් පින්තූරය (මුළු ලේබලයම)',
       dropBgTitle: 'ඔබේ කාටූන් / පසුබිම් පින්තූරය Upload කරන්න',
       lblBgOverlay: 'පසුබිම් සුදු ආවරණය',
       lblCardOpacity: 'අකුරු පෙට්ටියේ පසුබිම',
@@ -258,6 +258,8 @@
         grade: '5 - A',
         year: CURRENT_YEAR,
         subject: 'ගණිතය',
+        nameEn: '',
+        schoolEn: '',
         roll: '',
         teacher: '',
         phone: ''
@@ -304,6 +306,7 @@
       fontScale: 100,
       art: { src: '', name: '', size: 70, x: 80, y: 60, opacity: 100, line: 3, lineColor: '#1e293b', cut: 0 },
       text: { x: 0, y: 0, w: 100 },
+      bg: { zoom: 100, x: 50, y: 50 },
       sizes: { title: 100, name: 100, school: 100, grade: 100, subject: 100, other: 100 },
       lineStyle: 'dotted',
       align: 'left',
@@ -546,6 +549,28 @@
     return css;
   }
 
+  function bgStyle() {
+    if (!state.customBgSrc) return '';
+    const { zoom, x, y } = state.bg;
+    return `object-position:${x}% ${y}%; transform:scale(${zoom / 100}); transform-origin:${x}% ${y}%;`;
+  }
+
+  function paintBackground(ctx, img, x, y, w, h) {
+    if (!state.customBgSrc) return drawImageCover(ctx, img, x, y, w, h);
+    const { zoom, x: px, y: py } = state.bg;
+    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    const ox = x + (w * px) / 100;
+    const oy = y + (h * py) / 100;
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(zoom / 100, zoom / 100);
+    ctx.translate(-ox, -oy);
+    ctx.drawImage(img, x + ((w - dw) * px) / 100, y + ((h - dh) * py) / 100, dw, dh);
+    ctx.restore();
+  }
+
   function getActiveFont() {
     return JMC_FONTS.find((f) => f.id === state.fontId) || JMC_FONTS[0];
   }
@@ -607,7 +632,32 @@
   }
 
   // ==================== BUILD LABEL DOM ====================
-  function buildLabelMarkup(subjectOverride) {
+  // The label for the English subject is written entirely in English.
+  function inLabelLanguage(subject, draw) {
+    if (!/^(english|ඉංග්‍රීසි)$/i.test(String(subject || '').trim())) return draw();
+    const { fieldsConfig, fieldsData, headerTitle } = state;
+    state.fieldsConfig = fieldsConfig.map((f) => {
+      const def = JMC_FIELD_DEFAULTS.find((d) => d.key === f.key);
+      return def && f.label === def.labelSi ? { ...f, label: def.labelEn } : f;
+    });
+    state.fieldsData = { ...fieldsData, name: fieldsData.nameEn || '', school: fieldsData.schoolEn || '' };
+    if (headerTitle === 'පොත් ලේබලය') state.headerTitle = 'BOOK LABEL';
+    try {
+      return draw();
+    } finally {
+      Object.assign(state, { fieldsConfig, fieldsData, headerTitle });
+    }
+  }
+
+  function buildLabelMarkup(subject) {
+    return inLabelLanguage(subject, () => labelMarkup(subject));
+  }
+
+  function drawLabelToCanvas(ctx, x, y, w, h, subject, assets) {
+    return inLabelLanguage(subject, () => paintLabel(ctx, x, y, w, h, subject, assets));
+  }
+
+  function labelMarkup(subjectOverride) {
     const theme = getActiveTheme();
     const bgSrc = getActiveBgSrc();
     const font = getActiveFont();
@@ -668,8 +718,8 @@
     ` : '';
 
     return `
-      <div class="book-label${state.art.src ? ' has-art' : ''}" style="background-color:${bgColor}; border-radius:${state.radius}px; font-family:${font.family};">
-        ${bgSrc ? `<img class="book-label-bg-img" src="${escapeHtml(bgSrc)}" alt="" />` : ''}
+      <div class="book-label${state.art.src || state.customBgSrc ? ' has-art' : ''}" style="background-color:${bgColor}; border-radius:${state.radius}px; font-family:${font.family};">
+        ${bgSrc ? `<img class="book-label-bg-img" src="${escapeHtml(bgSrc)}" alt="" style="${bgStyle()}" />` : ''}
         ${tintAlpha > 0 ? `<div class="book-label-tint" style="background:rgba(255,255,255,${tintAlpha.toFixed(2)});"></div>` : ''}
         ${state.art.src ? `<img class="book-label-art" src="${escapeHtml(resolveAsset(getArtSrc()))}" alt="" style="height:${state.art.size}%; left:${state.art.x}%; top:${state.art.y}%; opacity:${state.art.opacity / 100};" />` : ''}
         <div class="book-label-inner">
@@ -697,7 +747,8 @@
     if (!renderFrame) renderFrame = requestAnimationFrame(renderNow);
   }
 
-  function renderNow() {
+  function renderNow(event) {
+    const printing = !!event && event.type === 'beforeprint';
     cancelAnimationFrame(renderFrame);
     renderFrame = 0;
     const dim = getSheetDimensionsMm();
@@ -722,9 +773,10 @@
     sheet.style.gridTemplateColumns = `repeat(${dim.cols}, ${dim.labelW}mm)`;
     sheet.style.gridTemplateRows = `repeat(${dim.rows}, ${dim.labelH}mm)`;
 
+    const needSheet = printing || state.viewMode !== 'single';
     const built = new Map();
     const cells = document.createDocumentFragment();
-    for (let i = 0; i < total; i++) {
+    for (let i = 0; i < (needSheet ? total : 0); i++) {
       const subj = getSubjectForIndex(i);
       if (!built.has(subj)) {
         const cell = document.createElement('div');
@@ -736,7 +788,7 @@
         cells.append(built.get(subj).cloneNode(true));
       }
     }
-    sheet.replaceChildren(cells);
+    if (needSheet) sheet.replaceChildren(cells);
 
     // Render Single Label Zoom preview
     const singleWrap = document.getElementById('singlePreviewWrap');
@@ -982,6 +1034,7 @@
     });
 
     syncArtControls();
+    syncExtraControls();
 
     // Sheet
     document.getElementById('selectOrientation').value = state.orientation;
@@ -1192,7 +1245,7 @@
 
   // White outline so letters stay readable on top of a picture.
   function inkText(ctx, text, x, y) {
-    if (state.art.src && ctx.fillStyle !== '#ffffff') {
+    if ((state.art.src || state.customBgSrc) && ctx.fillStyle !== '#ffffff') {
       ctx.save();
       ctx.lineJoin = 'round';
       ctx.lineWidth = parseFloat(ctx.font.match(/([\d.]+)px/)[1]) * 0.22;
@@ -1231,7 +1284,7 @@
     ctx.font = origFont;
   }
 
-  function drawLabelToCanvas(ctx, x, y, w, h, subjectOverride, assets) {
+  function paintLabel(ctx, x, y, w, h, subjectOverride, assets) {
     const theme = getActiveTheme();
     const font = getActiveFont();
     const fontName = `'${font.id}', 'Noto Sans Sinhala', sans-serif`;
@@ -1247,7 +1300,7 @@
     ctx.fillRect(x, y, w, h);
 
     if (assets.bg) {
-      drawImageCover(ctx, assets.bg, x, y, w, h);
+      paintBackground(ctx, assets.bg, x, y, w, h);
     }
 
     // Optional white wash tint
@@ -1838,6 +1891,9 @@
 
     // Background image controls
     bindDropzone('bgDropzone', 'inputBgFile', (dataUrl, name) => {
+      state.bg = createDefaultState().bg;
+      state.bgTint = 20;
+      state.cardOpacity = state.art.src ? 0 : 60;
       state.customBgSrc = dataUrl;
       state.customBgName = name;
       syncControlsFromState();
@@ -2165,11 +2221,40 @@
     setDragTarget('art');
   }
 
+  const EXTRA_INPUTS = { inputNameEn: 'nameEn', inputSchoolEn: 'schoolEn' };
+
+  function syncExtraControls() {
+    Object.entries(EXTRA_INPUTS).forEach(([id, key]) => {
+      document.getElementById(id).value = state.fieldsData[key] || '';
+    });
+    ['zoom', 'x', 'y'].forEach((k) => {
+      document.getElementById(`bg_${k}`).value = state.bg[k];
+      document.getElementById(`bgVal_${k}`).textContent = `${state.bg[k]}%`;
+    });
+  }
+
+  function bindExtraControls() {
+    Object.entries(EXTRA_INPUTS).forEach(([id, key]) => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        state.fieldsData[key] = e.target.value;
+        renderPreview();
+      });
+    });
+    ['zoom', 'x', 'y'].forEach((k) => {
+      document.getElementById(`bg_${k}`).addEventListener('input', (e) => {
+        state.bg = { ...state.bg, [k]: Number(e.target.value) };
+        syncExtraControls();
+        renderPreview();
+      });
+    });
+  }
+
   // ==================== INIT ====================
   function init() {
     populateFonts();
     enhanceControls();
     bindArtLayer();
+    bindExtraControls();
     renderColorPalettes();
     applyLanguage();
     renderFieldConfigList();
