@@ -864,8 +864,28 @@
   }
 
   // The label for the English subject is written entirely in English.
+  // "5 - A" reads as "5 ශ්‍රේණිය A" or "Grade 5 A" when the "ශ්‍රේණිය :" word is hidden.
+  function gradeText(value, english) {
+    const bare = String(value || '').replace(/grade|ශ්‍රේණිය|වසර/gi, ' ').trim();
+    const m = bare.match(/^(\d{1,2})(?!\d)[\s\-–—\/.,:]*(.*)$/);
+    if (!m) return value;
+    return (english ? `Grade ${m[1]} ${m[2]}` : `${m[1]} ශ්‍රේණිය ${m[2]}`).trim();
+  }
+
   function inLabelLanguage(subject, draw) {
-    if (!/^(english|ඉංග්‍රීසි)$/i.test(String(subject || '').trim())) return draw();
+    const english = /^(english|ඉංග්‍රීසි)$/i.test(String(subject || '').trim());
+    const original = state.fieldsData;
+    if (state.showFieldNames !== true) {
+      state.fieldsData = { ...original, grade: gradeText(original.grade, english || state.lang === 'en') };
+    }
+    try {
+      return english ? inEnglish(draw) : draw();
+    } finally {
+      state.fieldsData = original;
+    }
+  }
+
+  function inEnglish(draw) {
     const { fieldsConfig, fieldsData, headerTitle } = state;
     state.fieldsConfig = fieldsConfig.map((f) => {
       const def = JMC_FIELD_DEFAULTS.find((d) => d.key === f.key);
