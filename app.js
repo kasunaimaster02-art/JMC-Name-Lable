@@ -88,7 +88,7 @@
       lineNone: 'ඉරි නැත',
       lblAlign: 'පෙළ පිහිටුම',
       alignLeft: 'වම්පස',
-      alignCenter: 'මැද',
+      alignCenter: 'මැද', alignRight: 'දකුණුපස',
       lblBorderStyle: 'මායිම් විලාසය',
       bdrSolid: 'තනි රේඛා',
       bdrDashed: 'කඩ ඉරි',
@@ -202,7 +202,7 @@
       lineNone: 'None',
       lblAlign: 'Text Alignment',
       alignLeft: 'Left',
-      alignCenter: 'Center',
+      alignCenter: 'Center', alignRight: 'Right',
       lblBorderStyle: 'Border Style',
       bdrSolid: 'Solid',
       bdrDashed: 'Dashed',
@@ -313,6 +313,7 @@
       labelWcm: 9,
       labelHcm: 5,
       labelCount: 0,
+      showFieldNames: false,
       enFontId: 'times',
       boldText: true,
       sizes: { title: 100, name: 100, school: 100, grade: 100, subject: 100, other: 100 },
@@ -484,12 +485,13 @@
       measurer.font = `${state.boldText === false ? 400 : weight} 100px ${font}`;
       return measurer.measureText(text).width / 100;
     };
-    const widestLabel = state.align === 'center' ? Math.max(0, ...fields.map((f) => width(`${f.label} :`, 700))) : 0;
+    const named = state.showFieldNames === true;
+    const widestLabel = named && state.align !== 'left' ? Math.max(0, ...fields.map((f) => width(`${f.label} :`, 700))) : 0;
     return sizes.map((v, i) => {
       const f = fields[i];
       if (scale * sizeOf(f.key) <= 1) return v;
       const value = f.key === 'subject' ? subject : (state.fieldsData[f.key] || '');
-      const need = (widestLabel || width(`${f.label} :`, 700)) + width(value || '', 600);
+      const need = (named ? widestLabel || width(`${f.label} :`, 700) : 0) + width(value || '', 600);
       return need > 0 ? Math.min(v, avail / need) : v;
     });
   }
@@ -926,7 +928,7 @@
       const lineCls = state.lineStyle === 'dotted' ? 'line-dotted' : state.lineStyle === 'solid' ? 'line-solid' : '';
       return `
         <div class="bl-field-row" style="font-size: ${rowSizes[i].toFixed(2)}cqh;">
-          <span class="bl-field-label" style="color:${state.primaryColor};">${escapeHtml(f.label)} :</span>
+          ${state.showFieldNames === true ? `<span class="bl-field-label" style="color:${state.primaryColor};">${escapeHtml(f.label)} :</span>` : ''}
           <span class="bl-field-value ${lineCls} ${isEmpty ? 'is-empty' : ''}" style="color:${state.textColor};">${isEmpty ? '' : escapeHtml(rawVal)}</span>
         </div>
       `;
@@ -959,7 +961,7 @@
                 <img src="${escapeHtml(resolveAsset(getPhotoSrc()))}" alt="" style="transform:${imgTransform};" />
               </div>
             ` : ''}
-            <div class="bl-fields align-${state.align}" style="background:${hexToRgba(state.cardBg, cardAlpha)};${textBoxStyle()}">
+            <div class="bl-fields align-${state.align}${state.showFieldNames === true ? '' : ' values-only'}" style="background:${hexToRgba(state.cardBg, cardAlpha)};${textBoxStyle()}">
               ${fieldsHtml}
             </div>
           </div>
@@ -1289,6 +1291,7 @@
     document.getElementById('valFontScale').textContent = `${state.fontScale}%`;
     document.getElementById('selectLineStyle').value = state.lineStyle;
     document.getElementById('selectAlign').value = state.align;
+    document.getElementById('toggleFieldNames').checked = state.showFieldNames === true;
     document.getElementById('selectBorderStyle').value = state.borderStyle;
     document.getElementById('rangeBorderWidth').value = state.borderWidth;
     document.getElementById('valBorderWidth').textContent = `${state.borderWidth}`;
@@ -1766,9 +1769,20 @@
       const lblW = ctx.measureText(labelText).width;
       const gapText = w * 0.016;
 
-      if (state.align === 'center') {
+      if (state.showFieldNames !== true) {
+        ctx.font = `${wt(600)} ${rowFontSize}px ${fontName}`;
+        ctx.fillStyle = state.textColor;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        if (rawVal.trim()) {
+          const used = Math.min(availW, ctx.measureText(rawVal).width);
+          const shift = state.align === 'right' ? availW - used : state.align === 'center' ? (availW - used) / 2 : 0;
+          drawTruncatedText(ctx, rawVal, fieldsX + fPadX + shift, ry, availW - shift);
+        }
+        drawFieldUnderline(ctx, fieldsX + fPadX, ry + rowFontSize * (tightRows ? 0.62 : 0.72), availW, h);
+      } else if (state.align !== 'left') {
         const totalW = Math.min(availW, lblMax + gapText + valMax);
-        const startX = fieldsX + (fieldsW - totalW) / 2;
+        const startX = state.align === 'right' ? fieldsX + fieldsW - fPadX - totalW : fieldsX + (fieldsW - totalW) / 2;
 
         ctx.font = `${wt(700)} ${rowFontSize}px ${fontName}`;
         ctx.fillStyle = state.primaryColor;
@@ -2254,6 +2268,10 @@
     });
     document.getElementById('selectLineStyle').addEventListener('change', (e) => {
       state.lineStyle = e.target.value;
+      renderPreview();
+    });
+    document.getElementById('toggleFieldNames').addEventListener('change', (e) => {
+      state.showFieldNames = e.target.checked;
       renderPreview();
     });
     document.getElementById('selectAlign').addEventListener('change', (e) => {
