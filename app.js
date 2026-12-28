@@ -313,6 +313,7 @@
       labelWcm: 9,
       labelHcm: 5,
       labelCount: 0,
+      artAdj: {},
       showFieldNames: false,
       enFontId: 'times',
       boldText: true,
@@ -507,6 +508,61 @@
 
   function hasArt() {
     return !!artAt(0);
+  }
+
+  // null: the sliders move every picture. A number: only that label's picture.
+  let artPick = null;
+
+  function artPos(i) {
+    const { size, x, y } = state.art;
+    return { size, x, y, ...(state.artAdj || {})[i] };
+  }
+
+  function setArtPos(i, change) {
+    state.artAdj = { ...state.artAdj, [i]: { ...artPos(i), ...change } };
+  }
+
+  function clearArtAdjust() {
+    state.artAdj = {};
+    artPick = null;
+  }
+
+  function syncArtPicker() {
+    const box = document.getElementById('artPickBox');
+    box.hidden = !hasArt();
+    const dim = getSheetDimensionsMm();
+    const total = labelTotal(dim);
+    if (artPick !== null && (artPick >= total || !hasArt())) artPick = null;
+    const select = document.getElementById('selectArtPick');
+    const options = [new Option('සියලුම ලේබල්', '')];
+    for (let i = 0; i < total; i++) {
+      const own = (state.artAdj || {})[i] ? ' ✓' : '';
+      options.push(new Option(`ලේබල් ${i + 1} — ${getSubjectForIndex(i) || ''}${own}`, i));
+    }
+    select.replaceChildren(...options);
+    select.value = artPick === null ? '' : artPick;
+    document.getElementById('btnArtOne').hidden = artPick === null || !(state.artAdj || {})[artPick];
+    document.getElementById('btnArtAll').hidden = !Object.keys(state.artAdj || {}).length;
+  }
+
+  function pickArt(i) {
+    artPick = i;
+    syncArtControls();
+    renderPreview();
+  }
+
+  function bindArtPicker() {
+    document.getElementById('selectArtPick').addEventListener('change', (e) => {
+      pickArt(e.target.value === '' ? null : Number(e.target.value));
+    });
+    document.getElementById('btnArtOne').addEventListener('click', () => {
+      delete state.artAdj[artPick];
+      pickArt(artPick);
+    });
+    document.getElementById('btnArtAll').addEventListener('click', () => {
+      clearArtAdjust();
+      pickArt(null);
+    });
   }
 
   function artImage(src) {
@@ -1061,7 +1117,7 @@
       <div class="book-label${tightRows ? ' tight' : ''}${state.boldText === false ? ' text-regular' : ''}${hasArt() || state.customBgSrc ? ' has-art' : ''}${(theme.stretch && !state.customBgSrc) || theme.lines || state.borderStyle === 'double' ? ' framed' : ''}" style="background-color:${bgColor}; border-radius:${frameGap().y < 0 ? 0 : state.radius}px; font-family:${labelFontStack(font)};">
         ${bgSrc ? `<img class="book-label-bg-img" src="${escapeHtml(bgSrc)}" alt="" style="${bgStyle()}" />` : ''}
         ${tintAlpha > 0 ? `<div class="book-label-tint" style="background:rgba(255,255,255,${tintAlpha.toFixed(2)});"></div>` : ''}
-        ${artAt(artIndex) ? `<img class="book-label-art" src="${escapeHtml(resolveAsset(getArtSrc()))}" alt="" style="height:${state.art.size}%; left:${state.art.x}%; top:${state.art.y}%; opacity:${state.art.opacity / 100};" />` : ''}
+        ${artAt(artIndex) ? `<img class="book-label-art" src="${escapeHtml(resolveAsset(getArtSrc()))}" alt="" style="height:${artPos(artIndex).size}%; left:${artPos(artIndex).x}%; top:${artPos(artIndex).y}%; opacity:${state.art.opacity / 100};" />` : ''}
         <div class="book-label-inner" style="margin:${frameGap().y}cqh ${frameGap().x}cqw; width:${frameSize().w}%; height:${frameSize().h}%; flex:0 0 auto;">
           ${headerHtml}
           <div class="${bodyClass}">
@@ -1126,7 +1182,7 @@
     for (let i = 0; i < (needSheet ? total : 0); i++) {
       const subj = getSubjectForIndex(i);
       artIndex = i;
-      const key = `${subj}|${state.pack.length ? i % state.pack.length : 0}`;
+      const key = `${subj}|${state.pack.length ? i % state.pack.length : 0}|${JSON.stringify((state.artAdj || {})[i] || '')}`;
       if (!built.has(key)) {
         const cell = document.createElement('div');
         cell.className = 'label-cell';
@@ -1136,6 +1192,8 @@
       } else {
         cells.append(built.get(key).cloneNode(true));
       }
+      cells.lastChild.dataset.i = i;
+      cells.lastChild.classList.toggle('picked', i === artPick);
     }
     if (needSheet) {
       document.querySelectorAll('.a4-sheet.extra').forEach((n) => n.remove());
@@ -1161,8 +1219,8 @@
       const targetH = Math.round(targetW * (dim.labelH / dim.labelW));
       mount.style.width = `${targetW}px`;
       mount.style.height = `${targetH}px`;
-      artIndex = 0;
-      mount.innerHTML = buildLabelMarkup(getSubjectForIndex(0));
+      artIndex = artPick || 0;
+      mount.innerHTML = buildLabelMarkup(getSubjectForIndex(artIndex));
     } else {
       singleWrap.style.display = 'none';
       sheetContainer.style.display = 'block';
@@ -1693,11 +1751,12 @@
     }
 
     if (assets.art) {
-      const ah = h * (state.art.size / 100);
+      const pos = assets.artPos || state.art;
+      const ah = h * (pos.size / 100);
       const aw = ah * ((assets.art.naturalWidth || 1) / (assets.art.naturalHeight || 1));
       ctx.save();
       ctx.globalAlpha = state.art.opacity / 100;
-      ctx.drawImage(assets.art, x + w * (state.art.x / 100) - aw / 2, y + h * (state.art.y / 100) - ah / 2, aw, ah);
+      ctx.drawImage(assets.art, x + w * (pos.x / 100) - aw / 2, y + h * (pos.y / 100) - ah / 2, aw, ah);
       ctx.restore();
     }
 
@@ -2008,6 +2067,7 @@
         const lx = marginPx + c * (labelWPx + gapPx);
         const ly = marginYPx + r * (labelHPx + gapPx);
         assets.art = arts[idx - page * perPage];
+        assets.artPos = artPos(idx);
         drawLabelToCanvas(ctx, lx, ly, labelWPx, labelHPx, getSubjectForIndex(idx), assets);
 
         if (state.cutMarks) {
@@ -2042,8 +2102,10 @@
         photo: await loadImage(state.showPhoto ? getPhotoSrc() : ''),
         crest: await loadImage(state.showCrest ? state.crestSrc : '')
       };
-      assets.art = await artForExport(0);
-      drawLabelToCanvas(ctx, 0, 0, targetW, targetH, getSubjectForIndex(0), assets);
+      const one = artPick || 0;
+      assets.art = await artForExport(one);
+      assets.artPos = artPos(one);
+      drawLabelToCanvas(ctx, 0, 0, targetW, targetH, getSubjectForIndex(one), assets);
       triggerDownload(canvas.toDataURL('image/png'), `book-label-${safeSlug(state.fieldsData.name || 'student')}.png`);
       showToast(t('toastExportedPng'));
     } catch (err) {
@@ -2614,6 +2676,8 @@
   const TEXT_KEYS = ['x', 'y', 'w'];
   let dragTarget = 'lock';
 
+  const picturesOpen = () => document.getElementById('art_size').closest('.tab-panel').classList.contains('active');
+
   function syncTextControls() {
     TEXT_KEYS.forEach((k) => {
       document.getElementById(`text_${k}`).value = state.text[k];
@@ -2638,9 +2702,11 @@
   }
 
   function syncArtControls() {
+    syncArtPicker();
+    const shown = artPick === null ? state.art : { ...state.art, ...artPos(artPick) };
     ART_KEYS.forEach((k) => {
-      document.getElementById(`art_${k}`).value = state.art[k];
-      document.getElementById(`artVal_${k}`).textContent = `${Math.round(state.art[k])}${k === 'line' || k === 'cut' ? '' : '%'}`;
+      document.getElementById(`art_${k}`).value = shown[k];
+      document.getElementById(`artVal_${k}`).textContent = `${Math.round(shown[k])}${k === 'line' || k === 'cut' ? '' : '%'}`;
     });
     document.getElementById('art_lineColor').value = state.art.lineColor || '#1e293b';
     document.getElementById('artName').textContent = state.pack.length ? `පින්තූර ${state.pack.length}ක් · ලේබල් ${state.cols * state.rows} (එකකට එකක්)` : state.art.name || 'පින්තූරයක් නැත';
@@ -2657,6 +2723,7 @@
 
   function usePack(items) {
     startPictureMode();
+    clearArtAdjust();
     state.pack = items;
     state.viewMode = 'sheet';
     syncControlsFromState();
@@ -2681,8 +2748,10 @@
   }
 
   function bindArtLayer() {
+    bindArtPicker();
     bindDropzone('artDropzone', 'inputArtFile', (dataUrl, name) => {
       startPictureMode();
+      clearArtAdjust();
       state.pack = [];
       Object.assign(state.art, { src: dataUrl, name });
       state.viewMode = 'single';
@@ -2693,12 +2762,14 @@
       Object.assign(state, state.art.before || {});
       state.art = createDefaultState().art;
       state.pack = [];
+      clearArtAdjust();
       syncControlsFromState();
       renderPreview();
     });
     ART_KEYS.forEach((k) => {
       document.getElementById(`art_${k}`).addEventListener('input', (e) => {
-        state.art[k] = Number(e.target.value);
+        if (artPick !== null && (k === 'size' || k === 'x' || k === 'y')) setArtPos(artPick, { [k]: Number(e.target.value) });
+        else state.art[k] = Number(e.target.value);
         syncArtControls();
         renderPreview();
       });
@@ -2733,8 +2804,10 @@
         const label = e.target.closest('.book-label');
         if (!label || dragTarget === 'lock' || (dragTarget === 'art' && !hasArt())) return;
         e.preventDefault();
+        const cell = label.closest('.label-cell');
+        if (dragTarget === 'art' && cell && picturesOpen() && Number(cell.dataset.i) !== artPick) pickArt(Number(cell.dataset.i));
         host.setPointerCapture(e.pointerId);
-        const from = dragTarget === 'art' ? state.art : state.text;
+        const from = dragTarget === 'art' ? (artPick === null ? state.art : artPos(artPick)) : state.text;
         drag = { px: e.clientX, py: e.clientY, x: from.x, y: from.y, box: label.getBoundingClientRect() };
       });
       host.addEventListener('pointermove', (e) => {
@@ -2745,7 +2818,8 @@
         const x = clamp(drag.x + ((e.clientX - drag.px) / drag.box.width) * 100);
         const y = clamp(drag.y + ((e.clientY - drag.py) / drag.box.height) * 100);
         if (dragTarget === 'art') {
-          Object.assign(state.art, { x, y });
+          if (artPick === null) Object.assign(state.art, { x, y });
+          else setArtPos(artPick, { x, y });
           syncArtControls();
         } else {
           state.text = { ...state.text, x, y };
@@ -2754,6 +2828,13 @@
         renderPreview();
       });
       ['pointerup', 'pointercancel'].forEach((n) => host.addEventListener(n, () => { drag = null; }));
+      // A tap on a label (with the picture tab open) chooses it; a second tap lets go.
+      host.addEventListener('click', (e) => {
+        const cell = e.target.closest('.label-cell');
+        if (!cell || dragTarget === 'art' || !hasArt() || !picturesOpen()) return;
+        const i = Number(cell.dataset.i);
+        pickArt(i === artPick ? null : i);
+      });
     });
     setDragTarget(window.matchMedia('(pointer: coarse)').matches ? 'lock' : 'art');
   }

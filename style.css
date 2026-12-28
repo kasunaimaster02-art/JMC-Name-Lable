@@ -1306,3 +1306,8 @@ input.badge-input { width: 80px !important; flex: 0 0 auto; font-size: 16px; fon
 #subjectEditor summary::after { content: ' ▾'; }
 #subjectEditor[open] summary::after { content: ' ▴'; }
 #subjectEditor .editor-body { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+
+/* Picture of a single label */
+#artPickBox { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+#artPickBox[hidden], #artPickBox button[hidden] { display: none; }
+@media screen { .label-cell.picked { outline: 5px solid #f59e0b; outline-offset: -1px; } }
