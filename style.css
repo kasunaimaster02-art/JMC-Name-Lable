@@ -1299,3 +1299,10 @@ input.badge-input { width: 80px !important; flex: 0 0 auto; font-size: 16px; fon
 .count-row b { min-width: 24px; text-align: center; font-size: 15px; }
 .count-row button { flex: 0 0 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--surface); color: var(--brand); font-size: 18px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
 .count-row button.count-remove { flex-basis: 30px; height: 30px; font-size: 13px; color: #b91c1c; }
+
+/* Subjects stay locked away until opened */
+#subjectEditor summary { cursor: pointer; list-style: none; font-weight: 700; text-align: center; padding: 10px; border: 1px solid var(--border-strong); border-radius: 9px; color: var(--brand); background: var(--surface); }
+#subjectEditor summary::-webkit-details-marker { display: none; }
+#subjectEditor summary::after { content: ' ▾'; }
+#subjectEditor[open] summary::after { content: ' ▴'; }
+#subjectEditor .editor-body { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }

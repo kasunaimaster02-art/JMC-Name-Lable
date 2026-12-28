@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Abhaya+Libre:wght@500;700;800&family=Fredoka:wght@500;600;700&family=Gemunu+Libre:wght@500;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800&family=Poppins:wght@500;600;700;800&family=Maname&family=Noto+Serif+Sinhala:wght@400;600;700;800&family=Yaldevi:wght@400;500;600;700&family=Stick+No+Bills:wght@400;500;600;700;800&family=Tinos:wght@400;700&family=Arimo:wght@400;700&family=Carlito:wght@400;700&family=Gelasio:wght@400;700&family=Playfair+Display:wght@400;700&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=22" />
+  <link rel="stylesheet" href="style.css?v=23" />
   <style id="dynamicPageRule">@page { size: A4 portrait; margin: 0; }</style>
 </head>
 <body>
@@ -197,6 +197,10 @@
               <input type="checkbox" id="toggleBatchSubjects" />
             </label>
             <div id="batchSubjectsBox" style="display:none;flex-direction:column;gap:8px;">
+              <p class="hint-text" id="subjectSummary"></p>
+              <details id="subjectEditor">
+                <summary>✎ විෂයන් වෙනස් කරන්න</summary>
+                <div class="editor-body">
               <p class="hint-text" data-i18n="hintBatchSubjects">පේළියකට එක විෂය බැගින් ලියන්න. හිස් පේළි හෝ අවසන් ලේබල නැවත පුරවයි.</p>
               <div class="chip-bar">
                 <button type="button" class="btn btn-sm" id="btnFillSubjectsSi">සිංහල විෂයන්</button>
@@ -208,6 +212,9 @@
               </div>
               <p class="hint-text">නම ඔබලා වෙනස් කරන්න. ගාණ − / + වලින් තෝරන්න. ✕ ඔබලා අයින් කරන්න.</p>
               <div id="subjectCounts"></div>
+                  <button type="button" class="btn" id="btnSubjectsDone">✔ ඉවරයි (වහන්න)</button>
+                </div>
+              </details>
             </div>
           </div>
 
@@ -678,7 +685,7 @@
           <button type="button" id="dragArtBtn">රූපය</button>
           <button type="button" id="dragTextBtn">විස්තර</button>
         </div>
-        <small class="app-version">v22</small>
+        <small class="app-version">v23</small>
       </div>
 
       <div class="stage-scroll" id="stageScroll">
@@ -704,10 +711,10 @@
 
   <!-- jsPDF for direct client-side print-ready PDF export (falls back cleanly to browser print) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-  <script src="assets-bundle.js?v=22"></script>
-  <script src="templates.js?v=22"></script>
-  <script src="themes-kids.js?v=22"></script>
-  <script src="app.js?v=22"></script>
-  <script src="pwa.js?v=22"></script>
+  <script src="assets-bundle.js?v=23"></script>
+  <script src="templates.js?v=23"></script>
+  <script src="themes-kids.js?v=23"></script>
+  <script src="app.js?v=23"></script>
+  <script src="pwa.js?v=23"></script>
 </body>
 </html>

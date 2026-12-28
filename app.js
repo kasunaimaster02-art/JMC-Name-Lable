@@ -810,15 +810,25 @@
   }
 
   // An editable row under the box for every subject: name, − count +, remove.
+  // What will print, readable while the editor is closed.
+  function showSubjectSummary() {
+    const picked = subjectEntries().filter((e) => e.count > 0);
+    document.getElementById('subjectSummary').textContent = picked.length
+      ? picked.map((e) => (e.count > 1 ? `${e.name} ×${e.count}` : e.name)).join(', ')
+      : 'විෂයන් තාම දාලා නෑ.';
+  }
+
   function setSubjectLines(lines) {
     state.batchSubjects = lines.join('\n');
     document.getElementById('inputBatchSubjects').value = state.batchSubjects;
+    showSubjectSummary();
     renderPreview();
   }
 
   const subjectLine = (name, count) => (count === 1 || !name ? name : `${name} x${count}`);
 
   function renderSubjectCounts() {
+    showSubjectSummary();
     const list = document.getElementById('subjectCounts');
     const rows = subjectEntries().map((entry) => {
       const row = document.createElement('div');
@@ -2207,6 +2217,11 @@
       state.batchMode = e.target.checked;
       document.getElementById('batchSubjectsBox').style.display = state.batchMode ? 'flex' : 'none';
       renderPreview();
+    });
+    document.getElementById('btnSubjectsDone').addEventListener('click', () => {
+      const editor = document.getElementById('subjectEditor');
+      editor.open = false;
+      editor.scrollIntoView({ block: 'nearest' });
     });
     document.getElementById('inputBatchSubjects').addEventListener('input', (e) => {
       state.batchSubjects = e.target.value;
