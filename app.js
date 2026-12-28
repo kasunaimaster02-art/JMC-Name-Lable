@@ -796,8 +796,49 @@
     return state.labelCount || dim.cols * dim.rows;
   }
 
+  // One entry per line. "ගණිතය x2" means two labels of that subject (x0 leaves it out).
+  function subjectEntries() {
+    return (state.batchSubjects || '').split(/\r?\n/).map((line, at) => {
+      const text = line.trim();
+      const m = text.match(/^(.*?\S)\s*(?:\s[xX]|[×*])\s*(\d{1,2})$/);
+      return { at, name: m ? m[1] : text, count: m ? Number(m[2]) : 1, counted: !!m };
+    }).filter((e) => e.name);
+  }
+
   function subjectLines() {
-    return (state.batchSubjects || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    return subjectEntries().flatMap((e) => Array(e.count).fill(e.name));
+  }
+
+  // A − count + row under the box for every subject.
+  function renderSubjectCounts() {
+    const list = document.getElementById('subjectCounts');
+    const entries = subjectEntries();
+    list.replaceChildren(...entries.map((entry) => {
+      const row = document.createElement('div');
+      row.className = 'count-row';
+      const name = document.createElement('span');
+      name.textContent = entry.name;
+      const value = document.createElement('b');
+      value.textContent = entry.count;
+      const button = (text, step) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = text;
+        btn.setAttribute('aria-label', `${entry.name} ${text}`);
+        btn.addEventListener('click', () => {
+          const count = Math.max(0, Math.min(20, entry.count + step));
+          const lines = state.batchSubjects.split(/\r?\n/);
+          lines[entry.at] = count === 1 ? entry.name : `${entry.name} x${count}`;
+          state.batchSubjects = lines.join('\n');
+          document.getElementById('inputBatchSubjects').value = state.batchSubjects;
+          renderSubjectCounts();
+          renderPreview();
+        });
+        return btn;
+      };
+      row.append(name, button('−', -1), value, button('+', 1));
+      return row;
+    }));
   }
 
   // How many labels to print: the number asked for, else every subject, else one full page.
@@ -806,15 +847,14 @@
     const asked = Math.floor(Number(state.labelCount) || 0);
     if (asked > 0) return Math.min(200, asked);
     const subjects = state.batchMode ? subjectLines().length : 0;
+    // Once a number has been chosen for a subject, print exactly what was listed.
+    if (subjects && subjectEntries().some((e) => e.counted)) return Math.min(200, subjects);
     return subjects > perPage ? Math.min(200, subjects) : perPage;
   }
 
   function getSubjectForIndex(idx) {
     if (!state.batchMode) return state.fieldsData.subject;
-    const lines = (state.batchSubjects || '')
-      .split(/\r?\n/)
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const lines = subjectLines();
     if (!lines.length) return state.fieldsData.subject;
     return lines[idx % lines.length];
   }
@@ -1252,6 +1292,7 @@
     document.getElementById('toggleBatchSubjects').checked = !!state.batchMode;
     document.getElementById('batchSubjectsBox').style.display = state.batchMode ? 'flex' : 'none';
     document.getElementById('inputBatchSubjects').value = state.batchSubjects;
+    renderSubjectCounts();
 
     // Images
     document.getElementById('toggleShowPhoto').checked = !!state.showPhoto;
@@ -2130,21 +2171,25 @@
     });
     document.getElementById('inputBatchSubjects').addEventListener('input', (e) => {
       state.batchSubjects = e.target.value;
+      renderSubjectCounts();
       renderPreview();
     });
     document.getElementById('btnFillSubjectsSi').addEventListener('click', () => {
       state.batchSubjects = JMC_SUBJECT_PRESETS.si.slice(0, fillCount()).join('\n');
       document.getElementById('inputBatchSubjects').value = state.batchSubjects;
+      renderSubjectCounts();
       renderPreview();
     });
     document.getElementById('btnFillSubjectsEn').addEventListener('click', () => {
       state.batchSubjects = JMC_SUBJECT_PRESETS.en.slice(0, fillCount()).join('\n');
       document.getElementById('inputBatchSubjects').value = state.batchSubjects;
+      renderSubjectCounts();
       renderPreview();
     });
     document.getElementById('btnClearSubjects').addEventListener('click', () => {
       state.batchSubjects = '';
       document.getElementById('inputBatchSubjects').value = '';
+      renderSubjectCounts();
       renderPreview();
     });
 

@@ -1290,3 +1290,10 @@ input.badge-input { width: 80px !important; flex: 0 0 auto; font-size: 16px; fon
 .bl-fields.values-only .bl-field-value { flex: 1; min-width: 0; text-align: left; }
 .bl-fields.values-only.align-center .bl-field-value { text-align: center; }
 .bl-fields.values-only.align-right .bl-field-value { text-align: right; }
+
+/* How many labels of each subject */
+#subjectCounts { display: flex; flex-direction: column; gap: 6px; }
+.count-row { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
+.count-row span { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.count-row b { min-width: 24px; text-align: center; font-size: 15px; }
+.count-row button { flex: 0 0 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--surface); color: var(--brand); font-size: 18px; font-weight: 700; cursor: pointer; touch-action: manipulation; }

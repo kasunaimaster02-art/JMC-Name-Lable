@@ -1,7 +1,7 @@
 /* Offline support. Own files: network first (updates show at once), cache when offline. */
-const CACHE = 'jmc-labels-v20';
-const CORE = ['./', 'style.css?v=20', 'assets-bundle.js?v=20', 'templates.js?v=20', 'themes-kids.js?v=20',
-  'app.js?v=20', 'pwa.js?v=20', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'jmc-labels-v21';
+const CORE = ['./', 'style.css?v=21', 'assets-bundle.js?v=21', 'templates.js?v=21', 'themes-kids.js?v=21',
+  'app.js?v=21', 'pwa.js?v=21', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const PDF_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 const CDN = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
