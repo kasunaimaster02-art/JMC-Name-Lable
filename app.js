@@ -314,6 +314,7 @@
       labelHcm: 5,
       labelCount: 0,
       artAdj: {},
+      labelEdits: {},
       showFieldNames: false,
       enFontId: 'times',
       boldText: true,
@@ -503,11 +504,12 @@
   const artDone = new Map();
 
   function artAt(i) {
+    if (editFor(i).hide.art) return '';
     return state.pack.length ? state.pack[i % state.pack.length] : state.art.src;
   }
 
   function hasArt() {
-    return !!artAt(0);
+    return !!(state.pack.length || state.art.src);
   }
 
   // null: the sliders move every picture. A number: only that label's picture.
@@ -550,6 +552,114 @@
     syncArtControls();
     renderPreview();
   }
+
+  // ---------- Editing a single label ----------
+  let editPick = null;
+  const editorOpen = () => document.getElementById('labelEditor').open;
+  const shownLabel = () => (editorOpen() && editPick !== null ? editPick : artPick || 0);
+
+  function changeEdit(change) {
+    const edit = editFor(editPick);
+    const next = { hide: { ...edit.hide }, text: { ...edit.text } };
+    change(next);
+    Object.keys(next.hide).forEach((k) => { if (!next.hide[k]) delete next.hide[k]; });
+    Object.keys(next.text).forEach((k) => { if (!next.text[k]) delete next.text[k]; });
+    const all = { ...state.labelEdits };
+    if (Object.keys(next.hide).length || Object.keys(next.text).length) all[editPick] = next;
+    else delete all[editPick];
+    state.labelEdits = all;
+    syncEditPicker();
+    renderPreview();
+  }
+
+  function syncEditPicker() {
+    const total = labelTotal(getSheetDimensionsMm());
+    if (editPick !== null && editPick >= total) editPick = null;
+    const select = document.getElementById('selectEditPick');
+    const options = [new Option('— ලේබලයක් තෝරන්න —', '')];
+    for (let i = 0; i < total; i++) {
+      const own = (state.labelEdits || {})[i] ? ' ✓' : '';
+      options.push(new Option(`ලේබල් ${i + 1} — ${editFor(i).text.subject || getSubjectForIndex(i) || ''}${own}`, i));
+    }
+    select.replaceChildren(...options);
+    select.value = editPick === null ? '' : editPick;
+    document.getElementById('btnEditReset').hidden = editPick === null || !(state.labelEdits || {})[editPick];
+    document.getElementById('btnEditResetAll').hidden = !Object.keys(state.labelEdits || {}).length;
+  }
+
+  function renderEditRows() {
+    const list = document.getElementById('editRows');
+    if (editPick === null) { list.replaceChildren(); return; }
+    const { hide, text } = editFor(editPick);
+    const items = [
+      { key: 'title', label: 'මාතෘකාව (උඩ තීරුව)', value: state.headerTitle },
+      { key: 'year', label: 'වර්ෂය (කහ කොටුව)', value: state.yearBadge },
+      ...state.fieldsConfig.filter((f) => f.visible).map((f) => ({
+        key: f.key, label: f.label, value: f.key === 'subject' ? getSubjectForIndex(editPick) : state.fieldsData[f.key]
+      }))
+    ];
+    if (hasArt() || getPhotoSrc()) items.push({ key: 'art', label: 'පින්තූරය' });
+    list.replaceChildren(...items.map((item) => {
+      const row = document.createElement('div');
+      row.className = 'edit-row';
+      const head = document.createElement('label');
+      head.className = 'toggle-row';
+      const title = document.createElement('span');
+      title.textContent = item.label;
+      const show = document.createElement('input');
+      show.type = 'checkbox';
+      show.dataset.key = item.key;
+      show.checked = !hide[item.key];
+      head.append(title, show);
+      row.append(head);
+      let box = null;
+      if (item.key !== 'art') {
+        box = document.createElement('input');
+        box.type = 'text';
+        box.dataset.key = item.key;
+        box.value = text[item.key] || '';
+        box.placeholder = item.value || '';
+        box.disabled = !show.checked;
+        box.addEventListener('input', () => changeEdit((e) => { e.text[item.key] = box.value; }));
+        row.append(box);
+      }
+      show.addEventListener('change', () => {
+        if (box) box.disabled = !show.checked;
+        changeEdit((e) => { e.hide[item.key] = !show.checked; });
+      });
+      return row;
+    }));
+  }
+
+  function pickEdit(i) {
+    editPick = i;
+    syncEditPicker();
+    renderEditRows();
+    renderPreview();
+  }
+
+  function bindLabelEditor() {
+    const editor = document.getElementById('labelEditor');
+    editor.addEventListener('toggle', () => pickEdit(editPick));
+    document.getElementById('selectEditPick').addEventListener('change', (e) => {
+      pickEdit(e.target.value === '' ? null : Number(e.target.value));
+    });
+    document.getElementById('btnEditReset').addEventListener('click', () => {
+      delete state.labelEdits[editPick];
+      pickEdit(editPick);
+    });
+    document.getElementById('btnEditResetAll').addEventListener('click', () => {
+      state.labelEdits = {};
+      pickEdit(editPick);
+    });
+    document.getElementById('btnEditDone').addEventListener('click', () => {
+      editor.open = false;
+      editor.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  const detailsOpen = () => document.getElementById('panel-details').classList.contains('active');
+  const picking = () => editorOpen() && detailsOpen();
 
   function bindArtPicker() {
     document.getElementById('selectArtPick').addEventListener('change', (e) => {
@@ -1045,12 +1155,42 @@
     }
   }
 
+  // Changes made to one label only, by its position on the paper.
+  function editFor(i) {
+    const e = (state.labelEdits || {})[i] || {};
+    return { hide: e.hide || {}, text: e.text || {} };
+  }
+
+  // Draw label i with its own changes applied, then put the shared values back.
+  function withLabelEdit(i, subject, draw) {
+    if (!(state.labelEdits || {})[i]) return draw(subject);
+    const { hide, text } = editFor(i);
+    const { fieldsData, fieldsConfig, headerTitle, yearBadge, showHeader, showPhoto } = state;
+    const data = { ...fieldsData };
+    Object.keys(text).forEach((k) => {
+      if (k === 'title' || k === 'year' || k === 'subject') return;
+      data[k] = text[k];
+      if (k === 'name' || k === 'school') data[`${k}En`] = '';
+    });
+    state.fieldsData = data;
+    state.fieldsConfig = fieldsConfig.map((f) => (hide[f.key] ? { ...f, visible: false } : f));
+    if (text.title) state.headerTitle = text.title;
+    state.yearBadge = hide.year ? '' : text.year || yearBadge;
+    if (hide.title) state.showHeader = false;
+    if (hide.art) state.showPhoto = false;
+    try {
+      return draw(text.subject || subject);
+    } finally {
+      Object.assign(state, { fieldsData, fieldsConfig, headerTitle, yearBadge, showHeader, showPhoto });
+    }
+  }
+
   function buildLabelMarkup(subject) {
-    return inLabelLanguage(subject, () => labelMarkup(subject));
+    return withLabelEdit(artIndex, subject, (own) => inLabelLanguage(own, () => labelMarkup(own)));
   }
 
   function drawLabelToCanvas(ctx, x, y, w, h, subject, assets) {
-    return inLabelLanguage(subject, () => paintLabel(ctx, x, y, w, h, subject, assets));
+    return withLabelEdit(assets.index || 0, subject, (own) => inLabelLanguage(own, () => paintLabel(ctx, x, y, w, h, own, assets)));
   }
 
   function labelMarkup(subjectOverride) {
@@ -1166,6 +1306,7 @@
     document.getElementById('fitNote').textContent = `A4 එකකට ${perPage}යි · මුළු ලේබල් ${total} · පිටු ${pages}`;
     syncSizeInputs();
     syncFrameSliders();
+    if (editorOpen()) syncEditPicker();
 
     // Render A4 Sheet (always kept fresh so printing always works!)
     const sheet = document.getElementById('a4Sheet');
@@ -1182,7 +1323,7 @@
     for (let i = 0; i < (needSheet ? total : 0); i++) {
       const subj = getSubjectForIndex(i);
       artIndex = i;
-      const key = `${subj}|${state.pack.length ? i % state.pack.length : 0}|${JSON.stringify((state.artAdj || {})[i] || '')}`;
+      const key = `${subj}|${state.pack.length ? i % state.pack.length : 0}|${JSON.stringify((state.artAdj || {})[i] || '')}|${JSON.stringify((state.labelEdits || {})[i] || '')}`;
       if (!built.has(key)) {
         const cell = document.createElement('div');
         cell.className = 'label-cell';
@@ -1193,7 +1334,7 @@
         cells.append(built.get(key).cloneNode(true));
       }
       cells.lastChild.dataset.i = i;
-      cells.lastChild.classList.toggle('picked', i === artPick);
+      cells.lastChild.classList.toggle('picked', i === artPick || (editorOpen() && i === editPick));
     }
     if (needSheet) {
       document.querySelectorAll('.a4-sheet.extra').forEach((n) => n.remove());
@@ -1219,7 +1360,7 @@
       const targetH = Math.round(targetW * (dim.labelH / dim.labelW));
       mount.style.width = `${targetW}px`;
       mount.style.height = `${targetH}px`;
-      artIndex = artPick || 0;
+      artIndex = shownLabel();
       mount.innerHTML = buildLabelMarkup(getSubjectForIndex(artIndex));
     } else {
       singleWrap.style.display = 'none';
@@ -2068,6 +2209,7 @@
         const ly = marginYPx + r * (labelHPx + gapPx);
         assets.art = arts[idx - page * perPage];
         assets.artPos = artPos(idx);
+        assets.index = idx;
         drawLabelToCanvas(ctx, lx, ly, labelWPx, labelHPx, getSubjectForIndex(idx), assets);
 
         if (state.cutMarks) {
@@ -2102,9 +2244,10 @@
         photo: await loadImage(state.showPhoto ? getPhotoSrc() : ''),
         crest: await loadImage(state.showCrest ? state.crestSrc : '')
       };
-      const one = artPick || 0;
+      const one = shownLabel();
       assets.art = await artForExport(one);
       assets.artPos = artPos(one);
+      assets.index = one;
       drawLabelToCanvas(ctx, 0, 0, targetW, targetH, getSubjectForIndex(one), assets);
       triggerDownload(canvas.toDataURL('image/png'), `book-label-${safeSlug(state.fieldsData.name || 'student')}.png`);
       showToast(t('toastExportedPng'));
@@ -2749,6 +2892,7 @@
 
   function bindArtLayer() {
     bindArtPicker();
+    bindLabelEditor();
     bindDropzone('artDropzone', 'inputArtFile', (dataUrl, name) => {
       startPictureMode();
       clearArtAdjust();
@@ -2802,6 +2946,8 @@
       const host = document.getElementById(id);
       host.addEventListener('pointerdown', (e) => {
         const label = e.target.closest('.book-label');
+        const own = label && label.closest('.label-cell');
+        if (own && picking()) { pickEdit(Number(own.dataset.i)); return; }
         if (!label || dragTarget === 'lock' || (dragTarget === 'art' && !hasArt())) return;
         e.preventDefault();
         const cell = label.closest('.label-cell');
@@ -2831,6 +2977,7 @@
       // A tap on a label (with the picture tab open) chooses it; a second tap lets go.
       host.addEventListener('click', (e) => {
         const cell = e.target.closest('.label-cell');
+        if (cell && picking()) { pickEdit(Number(cell.dataset.i)); return; }
         if (!cell || dragTarget === 'art' || !hasArt() || !picturesOpen()) return;
         const i = Number(cell.dataset.i);
         pickArt(i === artPick ? null : i);

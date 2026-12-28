@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Abhaya+Libre:wght@500;700;800&family=Fredoka:wght@500;600;700&family=Gemunu+Libre:wght@500;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800&family=Poppins:wght@500;600;700;800&family=Maname&family=Noto+Serif+Sinhala:wght@400;600;700;800&family=Yaldevi:wght@400;500;600;700&family=Stick+No+Bills:wght@400;500;600;700;800&family=Tinos:wght@400;700&family=Arimo:wght@400;700&family=Carlito:wght@400;700&family=Gelasio:wght@400;700&family=Playfair+Display:wght@400;700&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=24" />
+  <link rel="stylesheet" href="style.css?v=25" />
   <style id="dynamicPageRule">@page { size: A4 portrait; margin: 0; }</style>
 </head>
 <body>
@@ -216,6 +216,23 @@
                 </div>
               </details>
             </div>
+          </div>
+
+          <div class="section-card">
+            <details id="labelEditor">
+              <summary>✎ එක ලේබලයක් විතරක් වෙනස් කරන්න</summary>
+              <div class="editor-body">
+                <div class="field">
+                  <label for="selectEditPick">කොයි ලේබලයද?</label>
+                  <select id="selectEditPick"></select>
+                </div>
+                <p class="hint-text">A4 කොළයේ ලේබලයක් ඔබලත් තෝරන්න පුළුවන්. ටික් එක අයින් කළොත් ඒ කොටස ඒ ලේබලයෙන් විතරක් අයින් වෙනවා. කොටුව හිස් නම් පොදු විස්තරයම වැටෙනවා.</p>
+                <div id="editRows"></div>
+                <button type="button" class="btn btn-sm" id="btnEditReset" hidden>මේ ලේබලය කලින් වගේ කරන්න</button>
+                <button type="button" class="btn btn-sm btn-danger" id="btnEditResetAll" hidden>සියලු වෙනම වෙනස්කම් අයින් කරන්න</button>
+                <button type="button" class="btn" id="btnEditDone">✔ ඉවරයි (වහන්න)</button>
+              </div>
+            </details>
           </div>
 
           <div class="section-card">
@@ -696,7 +713,7 @@
           <button type="button" id="dragArtBtn">රූපය</button>
           <button type="button" id="dragTextBtn">විස්තර</button>
         </div>
-        <small class="app-version">v24</small>
+        <small class="app-version">v25</small>
       </div>
 
       <div class="stage-scroll" id="stageScroll">
@@ -722,10 +739,10 @@
 
   <!-- jsPDF for direct client-side print-ready PDF export (falls back cleanly to browser print) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-  <script src="assets-bundle.js?v=24"></script>
-  <script src="templates.js?v=24"></script>
-  <script src="themes-kids.js?v=24"></script>
-  <script src="app.js?v=24"></script>
-  <script src="pwa.js?v=24"></script>
+  <script src="assets-bundle.js?v=25"></script>
+  <script src="templates.js?v=25"></script>
+  <script src="themes-kids.js?v=25"></script>
+  <script src="app.js?v=25"></script>
+  <script src="pwa.js?v=25"></script>
 </body>
 </html>

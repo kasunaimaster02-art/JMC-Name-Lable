@@ -1311,3 +1311,15 @@ input.badge-input { width: 80px !important; flex: 0 0 auto; font-size: 16px; fon
 #artPickBox { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
 #artPickBox[hidden], #artPickBox button[hidden] { display: none; }
 @media screen { .label-cell.picked { outline: 5px solid #f59e0b; outline-offset: -1px; } }
+
+/* One label's own details */
+#labelEditor summary { cursor: pointer; list-style: none; font-weight: 700; text-align: center; padding: 10px; border: 1px solid var(--border-strong); border-radius: 9px; color: var(--brand); background: var(--surface); }
+#labelEditor summary::-webkit-details-marker { display: none; }
+#labelEditor summary::after { content: ' ▾'; }
+#labelEditor[open] summary::after { content: ' ▴'; }
+#labelEditor .editor-body { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+#labelEditor button[hidden] { display: none; }
+#editRows { display: flex; flex-direction: column; gap: 8px; }
+.edit-row { display: flex; flex-direction: column; gap: 5px; padding: 8px; border: 1px solid var(--border); border-radius: 9px; }
+.edit-row input[type="text"] { width: 100%; font: inherit; font-size: 16px; padding: 7px 8px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--surface); color: var(--ink); }
+.edit-row input[type="text"]:disabled { opacity: .4; }
