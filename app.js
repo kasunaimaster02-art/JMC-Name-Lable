@@ -809,36 +809,75 @@
     return subjectEntries().flatMap((e) => Array(e.count).fill(e.name));
   }
 
-  // A − count + row under the box for every subject.
+  // An editable row under the box for every subject: name, − count +, remove.
+  function setSubjectLines(lines) {
+    state.batchSubjects = lines.join('\n');
+    document.getElementById('inputBatchSubjects').value = state.batchSubjects;
+    renderPreview();
+  }
+
+  const subjectLine = (name, count) => (count === 1 || !name ? name : `${name} x${count}`);
+
   function renderSubjectCounts() {
     const list = document.getElementById('subjectCounts');
-    const entries = subjectEntries();
-    list.replaceChildren(...entries.map((entry) => {
+    const rows = subjectEntries().map((entry) => {
       const row = document.createElement('div');
       row.className = 'count-row';
-      const name = document.createElement('span');
-      name.textContent = entry.name;
+      const name = document.createElement('input');
+      name.type = 'text';
+      name.value = entry.name;
+      name.setAttribute('aria-label', 'විෂයේ නම');
+      name.enterKeyHint = 'done';
       const value = document.createElement('b');
       value.textContent = entry.count;
-      const button = (text, step) => {
+      const change = (edit) => {
+        const lines = state.batchSubjects.split(/\r?\n/);
+        edit(lines);
+        setSubjectLines(lines);
+      };
+      const rewrite = () => change((lines) => { lines[entry.at] = subjectLine(name.value.trim(), entry.count); });
+      // Typing keeps the row in place; an emptied row goes away when the box is left.
+      name.addEventListener('input', rewrite);
+      name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.blur(); });
+      name.addEventListener('change', () => {
+        if (name.value.trim()) return;
+        change((lines) => lines.splice(entry.at, 1));
+        renderSubjectCounts();
+      });
+      const button = (text, label, action) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.textContent = text;
-        btn.setAttribute('aria-label', `${entry.name} ${text}`);
-        btn.addEventListener('click', () => {
-          const count = Math.max(0, Math.min(20, entry.count + step));
-          const lines = state.batchSubjects.split(/\r?\n/);
-          lines[entry.at] = count === 1 ? entry.name : `${entry.name} x${count}`;
-          state.batchSubjects = lines.join('\n');
-          document.getElementById('inputBatchSubjects').value = state.batchSubjects;
-          renderSubjectCounts();
-          renderPreview();
-        });
+        btn.setAttribute('aria-label', label);
+        btn.addEventListener('click', action);
         return btn;
       };
-      row.append(name, button('−', -1), value, button('+', 1));
+      const step = (by) => () => {
+        entry.count = Math.max(0, Math.min(20, entry.count + by));
+        value.textContent = entry.count;
+        rewrite();
+      };
+      const remove = button('✕', 'විෂය අයින් කරන්න', () => {
+        change((lines) => lines.splice(entry.at, 1));
+        renderSubjectCounts();
+      });
+      remove.className = 'count-remove';
+      row.append(name, button('−', 'අඩු කරන්න', step(-1)), value, button('+', 'වැඩි කරන්න', step(1)), remove);
       return row;
-    }));
+    });
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'btn btn-sm';
+    add.textContent = '＋ අලුත් විෂයක්';
+    add.addEventListener('click', () => {
+      const lines = state.batchSubjects.split(/\r?\n/).filter((l) => l.trim());
+      setSubjectLines([...lines, 'නව විෂය']);
+      renderSubjectCounts();
+      const boxes = list.querySelectorAll('input');
+      boxes[boxes.length - 1].focus();
+      boxes[boxes.length - 1].select();
+    });
+    list.replaceChildren(...rows, add);
   }
 
   // How many labels to print: the number asked for, else every subject, else one full page.
