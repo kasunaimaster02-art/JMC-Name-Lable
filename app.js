@@ -2385,18 +2385,65 @@
     });
   }
 
+  // Tap the number beside a slider to type an exact value, then press Enter.
+  function typeableBadge(badge, input) {
+    badge.classList.add('typeable');
+    badge.tabIndex = 0;
+    badge.setAttribute('role', 'button');
+    badge.title = 'ගාණ type කරන්න';
+    const open = (e) => {
+      e.preventDefault();
+      const box = document.createElement('input');
+      box.type = 'text';
+      box.inputMode = 'decimal';
+      box.enterKeyHint = 'done';
+      box.className = 'badge-input';
+      box.value = Math.round(Number(input.value) * 10) / 10;
+      let done = false;
+      const close = (apply) => {
+        if (done) return;
+        done = true;
+        const v = parseFloat(box.value.replace(',', '.'));
+        box.remove();
+        badge.hidden = false;
+        if (!apply || !Number.isFinite(v)) return;
+        input.value = v; // the slider keeps it inside its own limits
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      box.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); close(true); }
+        if (ev.key === 'Escape') close(false);
+      });
+      box.addEventListener('blur', () => close(true));
+      box.addEventListener('click', (ev) => ev.preventDefault());
+      badge.hidden = true;
+      badge.after(box);
+      box.focus();
+      box.select();
+    };
+    badge.addEventListener('click', open);
+    badge.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(e); });
+  }
+
   // − / + buttons around every slider, and a reset for the text sizes.
   function enhanceControls() {
     document.querySelectorAll('input[type="range"]').forEach((input) => {
       const row = document.createElement('div');
       row.className = 'stepper';
       input.before(row);
+      // − / + keep their old jumps; typing and dragging can use any whole number.
+      const nudge = Number(input.step) || 1;
+      if (nudge > 1) input.step = 1;
+      const head = row.previousElementSibling;
+      const badge = head && head.querySelector('.field-value-badge');
+      if (badge) typeableBadge(badge, input);
       const button = (text, dir) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.textContent = text;
         b.addEventListener('click', () => {
-          dir > 0 ? input.stepUp() : input.stepDown();
+          input.value = Number(input.value) + dir * nudge;
           input.dispatchEvent(new Event('input', { bubbles: true }));
         });
         return b;

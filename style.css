@@ -1273,3 +1273,8 @@ input[type="color"] {
 .book-label.tight .bl-fields { padding-top: 1cqh; padding-bottom: 1cqh; row-gap: 0.4cqh; }
 .book-label.tight .bl-field-row { line-height: 1.2; }
 .book-label.tight .bl-field-value { padding-bottom: 0.2cqh; }
+
+/* Tap the number to type it */
+.field-value-badge.typeable { cursor: text; padding: 4px 10px; font-size: 13px; border: 1px solid var(--brand); }
+.field-value-badge[hidden] { display: none; }
+input.badge-input { width: 80px !important; flex: 0 0 auto; font-size: 16px; font-weight: 700; text-align: center; padding: 3px 6px; border: 2px solid var(--brand); border-radius: 8px; margin-left: 6px; }
