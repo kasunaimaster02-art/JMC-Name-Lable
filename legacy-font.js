@@ -165,7 +165,7 @@
   }
 
   // Fonts that come with the app, so every device has them without adding a file.
-  const BUILT_IN = [{ family: 'jmc-4u-amantha', name: '4u Amantha', data: 'url(4u-amantha.ttf?v=28)' }];
+  const BUILT_IN = [{ family: 'jmc-4u-amantha', name: '4u Amantha', data: 'url(4u-amantha.ttf?v=29)' }];
 
   window.JMC_LEGACY = {
     convert,

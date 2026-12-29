@@ -296,6 +296,7 @@
       primaryColor: theme.primary,
       accentColor: theme.accent,
       textColor: theme.textColor,
+      ink: {}, // the person's own letter colours; empty follows the theme
       cardBg: theme.cardBg,
       cardOpacity: Math.round(theme.cardOpacity * 100),
       borderColor: theme.borderColor,
@@ -935,6 +936,62 @@
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   }
 
+  // Letter colour for one line: its own choice, then "all lines", then the theme's colour.
+  function lineInk(key, fallback) {
+    const ink = state.ink || {};
+    return ink[key] || ink.all || fallback;
+  }
+
+  const INK_ROWS = [['all', 'සියලු විස්තර එකවර'], ['name', 'නම'], ['subject', 'විෂය'], ['grade', 'ශ්‍රේණිය'],
+    ['school', 'පාසල'], ['title', 'මාතෘකාව'], ['badge', 'වර්ෂය (උඩ කොටුව)']];
+  const INK_SWATCHES = ['#000000', '#1e3a8a', '#1d4ed8', '#047857', '#b91c1c', '#7f1d1d', '#6d28d9', '#be185d', '#78350f', '#ffffff'];
+
+  function inkShown(key) {
+    const ink = state.ink || {};
+    if (key === 'title') return ink.title || getContrastText(state.primaryColor);
+    if (key === 'badge') return ink.badge || getContrastText(state.accentColor);
+    return lineInk(key, state.textColor);
+  }
+
+  function syncInk() {
+    document.querySelectorAll('#inkBox input[type=color]').forEach((inp) => { inp.value = inkShown(inp.dataset.ink); });
+  }
+
+  function setInk(key, color) {
+    const ink = { ...(state.ink || {}) };
+    // Choosing one colour for everything replaces the line-by-line choices.
+    if (key === 'all') ['name', 'subject', 'grade', 'school'].forEach((k) => delete ink[k]);
+    if (color) ink[key] = color; else delete ink[key];
+    state.ink = ink;
+    renderPreview();
+  }
+
+  function bindInk() {
+    const box = document.getElementById('inkBox');
+    box.innerHTML = `<div class="ink-swatches">${INK_SWATCHES.map((c) =>
+      `<button type="button" data-color="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>` +
+      INK_ROWS.map(([key, label]) => `<div class="ink-row"><span>${label}</span><input type="color" data-ink="${key}" />` +
+        `<button type="button" data-reset="${key}" title="මුල් පාට">↺</button></div>`).join('');
+    box.addEventListener('input', (e) => {
+      if (e.target.dataset.ink) setInk(e.target.dataset.ink, e.target.value);
+    });
+    box.addEventListener('change', syncInk);
+    box.addEventListener('click', (e) => {
+      const { color, reset } = e.target.dataset;
+      if (color) setInk('all', color);
+      else if (reset) setInk(reset, '');
+      else return;
+      syncInk();
+    });
+    ['inputTextColor', 'inputPrimaryColor', 'inputAccentColor'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', () => {
+        if (id === 'inputTextColor') setInk('all', '');
+        syncInk();
+      });
+    });
+    syncInk();
+  }
+
   function getContrastText(hex) {
     const clean = (hex || '#1e3a8a').replace('#', '');
     const full = clean.length === 3
@@ -1221,8 +1278,8 @@
     const bgSrc = getActiveBgSrc();
     const font = getActiveFont();
     const bgColor = !bgSrc ? (theme.bgSolid || '#ffffff') : '#ffffff';
-    const bannerText = getContrastText(state.primaryColor);
-    const pillText = getContrastText(state.accentColor);
+    const bannerText = inkShown('title');
+    const pillText = inkShown('badge');
     const tintAlpha = (Number(state.bgTint) || 0) / 100;
     const cardAlpha = (Number(state.cardOpacity) || 0) / 100;
     const scaleFactor = (Number(state.fontScale) || 100) / 100;
@@ -1256,8 +1313,8 @@
       const lineCls = state.lineStyle === 'dotted' ? 'line-dotted' : state.lineStyle === 'solid' ? 'line-solid' : '';
       return `
         <div class="bl-field-row" style="font-size: ${rowSizes[i].toFixed(2)}cqh;">
-          ${state.showFieldNames === true ? `<span class="bl-field-label" style="color:${state.primaryColor};">${escapeHtml(f.label)} :</span>` : ''}
-          <span class="bl-field-value ${lineCls} ${isEmpty ? 'is-empty' : ''}" style="color:${state.textColor};">${isEmpty ? '' : escapeHtml(rawVal)}</span>
+          ${state.showFieldNames === true ? `<span class="bl-field-label" style="color:${lineInk(f.key, state.primaryColor)};">${escapeHtml(f.label)} :</span>` : ''}
+          <span class="bl-field-value ${lineCls} ${isEmpty ? 'is-empty' : ''}" style="color:${lineInk(f.key, state.textColor)};">${isEmpty ? '' : escapeHtml(rawVal)}</span>
         </div>
       `;
     }).join('');
@@ -1649,6 +1706,7 @@
     document.getElementById('inputPrimaryColor').value = state.primaryColor;
     document.getElementById('inputAccentColor').value = state.accentColor;
     document.getElementById('inputTextColor').value = state.textColor;
+    syncInk();
     document.getElementById('inputCardBg').value = state.cardBg;
     document.getElementById('inputBorderColor').value = state.borderColor;
     document.getElementById('selectFont').value = state.fontId;
@@ -2003,7 +2061,7 @@
         ctx.fillStyle = state.accentColor;
         ctx.fill();
 
-        ctx.fillStyle = getContrastText(state.accentColor);
+        ctx.fillStyle = inkShown('badge');
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(state.yearBadge, pillX + pillW / 2, pillY + pillH / 2 + pillFontSize * 0.05);
@@ -2013,7 +2071,7 @@
       // Header title
       const titleFontSize = h * 0.06 * scaleFactor * sizeOf('title');
       ctx.font = `${wt(800)} ${titleFontSize}px ${fontName}`;
-      ctx.fillStyle = getContrastText(state.primaryColor);
+      ctx.fillStyle = inkShown('title');
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       drawTruncatedText(ctx, state.headerTitle || '', titleX, curY + headerH / 2 + titleFontSize * 0.04, Math.max(20, rightEdge - titleX));
@@ -2141,7 +2199,7 @@
 
       if (state.showFieldNames !== true) {
         ctx.font = `${wt(600)} ${rowFontSize}px ${fontName}`;
-        ctx.fillStyle = state.textColor;
+        ctx.fillStyle = lineInk(f.key, state.textColor);
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         if (rawVal.trim()) {
@@ -2155,7 +2213,7 @@
         const startX = state.align === 'right' ? fieldsX + fieldsW - fPadX - totalW : fieldsX + (fieldsW - totalW) / 2;
 
         ctx.font = `${wt(700)} ${rowFontSize}px ${fontName}`;
-        ctx.fillStyle = state.primaryColor;
+        ctx.fillStyle = lineInk(f.key, state.primaryColor);
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         inkText(ctx, labelText, startX, ry);
@@ -2164,14 +2222,14 @@
         const vw = Math.max(10, startX + totalW - vx);
         if (rawVal.trim()) {
           ctx.font = `${wt(600)} ${rowFontSize}px ${fontName}`;
-          ctx.fillStyle = state.textColor;
+          ctx.fillStyle = lineInk(f.key, state.textColor);
           drawTruncatedText(ctx, rawVal, vx, ry, vw);
         }
         drawFieldUnderline(ctx, vx, ry + rowFontSize * (tightRows ? 0.62 : 0.72), vw, h);
       } else {
         const lx = fieldsX + fPadX;
         ctx.font = `${wt(700)} ${rowFontSize}px ${fontName}`;
-        ctx.fillStyle = state.primaryColor;
+        ctx.fillStyle = lineInk(f.key, state.primaryColor);
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         inkText(ctx, labelText, lx, ry);
@@ -2180,7 +2238,7 @@
         const vw = Math.max(10, fieldsX + fieldsW - fPadX - vx);
         if (rawVal.trim()) {
           ctx.font = `${wt(600)} ${rowFontSize}px ${fontName}`;
-          ctx.fillStyle = state.textColor;
+          ctx.fillStyle = lineInk(f.key, state.textColor);
           drawTruncatedText(ctx, rawVal, vx, ry, vw);
         }
         drawFieldUnderline(ctx, vx, ry + rowFontSize * (tightRows ? 0.62 : 0.72), vw, h);
@@ -3173,6 +3231,7 @@
     syncControlsFromState();
     bindEvents();
     bindCustomFonts();
+    bindInk();
     renderPreview();
     requestAnimationFrame(fitZoom);
   }

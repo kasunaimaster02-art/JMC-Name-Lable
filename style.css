@@ -1327,3 +1327,11 @@ input.badge-input { width: 80px !important; flex: 0 0 auto; font-size: 16px; fon
 .font-add { margin-top: 8px; width: 100%; padding: 10px; border-radius: 10px; border: 1px dashed #94a3b8; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .font-add[hidden] { display: none; }
 .legacy-text { font-weight: 400 !important; text-transform: none !important; letter-spacing: 0 !important; }
+
+.ink-box { display: flex; flex-direction: column; gap: 8px; }
+.ink-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.ink-swatches button { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #cbd5e1; cursor: pointer; }
+.ink-row { display: flex; align-items: center; gap: 8px; }
+.ink-row span { flex: 1; }
+.ink-row input[type=color] { width: 64px; height: 36px; }
+.ink-row button { width: 36px; height: 36px; border-radius: 8px; border: 1px solid #cbd5e1; background: transparent; color: inherit; cursor: pointer; }
