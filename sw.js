@@ -1,7 +1,7 @@
 /* Offline support. Own files: network first (updates show at once), cache when offline. */
-const CACHE = 'jmc-labels-v32';
-const CORE = ['./', 'style.css?v=32', 'assets-bundle.js?v=32', 'templates.js?v=32', 'legacy-font.js?v=32', '4u-amantha.ttf?v=32', 'priyangani.ttf?v=32', 'amarabandu.ttf?v=32', 'parasathu.ttf?v=32', 'apura.ttf?v=32', 'upeksha.ttf?v=32', 'themes-kids.js?v=32',
-  'app.js?v=32', 'pwa.js?v=32', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'jmc-labels-v33';
+const CORE = ['./', 'style.css?v=33', 'assets-bundle.js?v=33', 'templates.js?v=33', 'legacy-font.js?v=33', '4u-amantha.ttf?v=33', 'priyangani.ttf?v=33', 'amarabandu.ttf?v=33', 'parasathu.ttf?v=33', 'apura.ttf?v=33', 'upeksha.ttf?v=33', 'themes-kids.js?v=33', 'themes-classic.js?v=33',
+  'app.js?v=33', 'pwa.js?v=33', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const PDF_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 const CDN = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
