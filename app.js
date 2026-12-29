@@ -353,6 +353,12 @@
   const imageCache = new Map();
 
   // ==================== UTILITIES ====================
+  // Lines on the label: name, subject, grade, school. Older saved work is put in the same order.
+  function orderFields(list) {
+    const rank = (f) => JMC_FIELD_DEFAULTS.findIndex((d) => d.key === f.key);
+    return [...list].sort((a, b) => rank(a) - rank(b));
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -365,7 +371,7 @@
         fieldsData: { ...base.fieldsData, ...(parsed.fieldsData || {}) },
         art: { ...base.art, ...(parsed.art || {}) },
         fieldsConfig: Array.isArray(parsed.fieldsConfig) && parsed.fieldsConfig.length
-          ? parsed.fieldsConfig
+          ? orderFields(parsed.fieldsConfig)
           : base.fieldsConfig
       };
     } catch {
@@ -1783,7 +1789,7 @@
           ...base,
           ...item.data,
           fieldsData: { ...base.fieldsData, ...(item.data.fieldsData || {}) },
-          fieldsConfig: item.data.fieldsConfig || base.fieldsConfig
+          fieldsConfig: orderFields(item.data.fieldsConfig || base.fieldsConfig)
         };
         state.art = { ...createDefaultState().art, ...state.art };
         updateWording(state);
@@ -2735,7 +2741,7 @@
             ...base,
             ...parsed,
             fieldsData: { ...base.fieldsData, ...(parsed.fieldsData || {}) },
-            fieldsConfig: parsed.fieldsConfig || base.fieldsConfig
+            fieldsConfig: orderFields(parsed.fieldsConfig || base.fieldsConfig)
           };
           state.art = { ...createDefaultState().art, ...state.art };
           updateWording(state);
