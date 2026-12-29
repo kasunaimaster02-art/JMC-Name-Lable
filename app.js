@@ -1495,13 +1495,18 @@
     });
   }
 
+  function syncFontRemove(id) {
+    // Only fonts the person added can be removed.
+    document.getElementById('btnFontRemove').hidden = !id.startsWith('custom:') || window.JMC_LEGACY.builtIn(id.slice(7));
+  }
+
   function populateFonts() {
     const sel = document.getElementById('selectFont');
     const custom = [...window.JMC_LEGACY.fonts].map(([family, f]) => ({ id: `custom:${family}`, label: `⭐ ${f.name}` }));
     sel.innerHTML = [...custom, ...JMC_FONTS]
       .map((f) => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.label)}</option>`).join('');
     sel.value = [...custom, ...JMC_FONTS].some((f) => f.id === state.fontId) ? state.fontId : JMC_FONTS[0].id;
-    document.getElementById('btnFontRemove').hidden = !sel.value.startsWith('custom:');
+    syncFontRemove(sel.value);
   }
 
   function bindCustomFonts() {
@@ -2629,7 +2634,7 @@
     });
     document.getElementById('selectFont').addEventListener('change', (e) => {
       state.fontId = e.target.value;
-      document.getElementById('btnFontRemove').hidden = !state.fontId.startsWith('custom:');
+      syncFontRemove(state.fontId);
       renderPreview();
     });
     bindRange('rangeFontScale', 'valFontScale', 'fontScale', (v) => `${v}%`);

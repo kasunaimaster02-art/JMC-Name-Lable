@@ -164,15 +164,20 @@
     fonts.set(item.family, { name: item.name, unicode });
   }
 
+  // Fonts that come with the app, so every device has them without adding a file.
+  const BUILT_IN = [{ family: 'jmc-4u-amantha', name: '4u Amantha', data: 'url(4u-amantha.ttf?v=27)' }];
+
   window.JMC_LEGACY = {
     convert,
     inMarkup,
     onCanvas,
     fonts,
+    builtIn: (family) => BUILT_IN.some((f) => f.family === family),
     async load() {
+      for (const item of BUILT_IN) await register(item).catch(() => {});
       try {
         const items = await store('readonly', (s) => s.getAll());
-        for (const item of items) await register(item).catch(() => {});
+        for (const item of items) if (!this.builtIn(item.family)) await register(item).catch(() => {});
       } catch (err) { /* private window: no stored fonts */ }
     },
     async add(file) {
