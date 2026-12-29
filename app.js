@@ -482,20 +482,24 @@
     const sidePhoto = (state.layout === 'left' || state.layout === 'right') && state.showPhoto && !!getPhotoSrc();
     const avail = 100 * aspect * ((Number(state.frameW) || 100) / 100) * (isFramed() ? 0.79 : 0.82) *
       (sidePhoto ? 0.6 : 1) * (state.text.w / 100) - 1.8 * aspect;
-    const font = labelFontStack(getActiveFont());
+    const active = getActiveFont();
+    const font = labelFontStack(active);
+    const undo = active.legacy ? window.JMC_LEGACY.onCanvas(measurer, active.legacy) : null;
     const width = (text, weight) => {
       measurer.font = `${state.boldText === false ? 400 : weight} 100px ${font}`;
       return measurer.measureText(text).width / 100;
     };
     const named = state.showFieldNames === true;
     const widestLabel = named && state.align !== 'left' ? Math.max(0, ...fields.map((f) => width(`${f.label} :`, 700))) : 0;
-    return sizes.map((v, i) => {
+    const fitted = sizes.map((v, i) => {
       const f = fields[i];
       if (scale * sizeOf(f.key) <= 1) return v;
       const value = f.key === 'subject' ? subject : (state.fieldsData[f.key] || '');
       const need = (named ? widestLabel || width(`${f.label} :`, 700) : 0) + width(value || '', 600);
       return need > 0 ? Math.min(v, avail / need) : v;
     });
+    if (undo) undo();
+    return fitted;
   }
 
   // Several stickers give each label its own picture; otherwise one picture repeats.
@@ -905,7 +909,12 @@
   }
 
   function getActiveFont() {
-    return JMC_FONTS.find((f) => f.id === state.fontId) || JMC_FONTS[0];
+    const custom = String(state.fontId).startsWith('custom:') && window.JMC_LEGACY.fonts.get(state.fontId.slice(7));
+    if (!custom) return JMC_FONTS.find((f) => f.id === state.fontId) || JMC_FONTS[0];
+    const family = state.fontId.slice(7);
+    // Old-style (FM) fonts have no Sinhala Unicode letters, so text is converted as it is drawn.
+    if (custom.unicode) return { id: family, family: `'${family}', 'Noto Sans Sinhala', sans-serif` };
+    return { id: 'Noto Sans Sinhala', family: `'Noto Sans Sinhala', sans-serif`, legacy: family };
   }
 
   function hexToRgba(hex, alpha) {
@@ -1186,11 +1195,19 @@
   }
 
   function buildLabelMarkup(subject) {
-    return withLabelEdit(artIndex, subject, (own) => inLabelLanguage(own, () => labelMarkup(own)));
+    const { legacy } = getActiveFont();
+    return withLabelEdit(artIndex, subject, (own) => inLabelLanguage(own, () => (
+      legacy ? window.JMC_LEGACY.inMarkup(labelMarkup(own), legacy) : labelMarkup(own))));
   }
 
   function drawLabelToCanvas(ctx, x, y, w, h, subject, assets) {
-    return withLabelEdit(assets.index || 0, subject, (own) => inLabelLanguage(own, () => paintLabel(ctx, x, y, w, h, own, assets)));
+    const { legacy } = getActiveFont();
+    const undo = legacy ? window.JMC_LEGACY.onCanvas(ctx, legacy) : null;
+    try {
+      return withLabelEdit(assets.index || 0, subject, (own) => inLabelLanguage(own, () => paintLabel(ctx, x, y, w, h, own, assets)));
+    } finally {
+      if (undo) undo();
+    }
   }
 
   function labelMarkup(subjectOverride) {
@@ -1480,7 +1497,39 @@
 
   function populateFonts() {
     const sel = document.getElementById('selectFont');
-    sel.innerHTML = JMC_FONTS.map((f) => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.label)}</option>`).join('');
+    const custom = [...window.JMC_LEGACY.fonts].map(([family, f]) => ({ id: `custom:${family}`, label: `⭐ ${f.name}` }));
+    sel.innerHTML = [...custom, ...JMC_FONTS]
+      .map((f) => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.label)}</option>`).join('');
+    sel.value = [...custom, ...JMC_FONTS].some((f) => f.id === state.fontId) ? state.fontId : JMC_FONTS[0].id;
+    document.getElementById('btnFontRemove').hidden = !sel.value.startsWith('custom:');
+  }
+
+  function bindCustomFonts() {
+    const input = document.getElementById('inputFontFile');
+    document.getElementById('btnFontAdd').addEventListener('click', () => input.click());
+    input.addEventListener('change', async () => {
+      let added = '';
+      const failed = [];
+      for (const file of input.files) {
+        try { added = await window.JMC_LEGACY.add(file); } catch (err) { failed.push(file.name); }
+      }
+      input.value = '';
+      if (added) state.fontId = `custom:${added}`;
+      populateFonts();
+      renderPreview();
+      if (failed.length) alert(`මේ ෆොන්ට් එක කියවන්න බැරි වුණා: ${failed.join(', ')}`);
+    });
+    document.getElementById('btnFontRemove').addEventListener('click', async () => {
+      if (!confirm('මේ ෆොන්ට් එක ලැයිස්තුවෙන් අයින් කරන්නද?')) return;
+      await window.JMC_LEGACY.remove(state.fontId.slice(7));
+      state.fontId = JMC_FONTS[0].id;
+      populateFonts();
+      renderPreview();
+    });
+    window.JMC_LEGACY.load().then(() => {
+      populateFonts();
+      renderPreview();
+    });
   }
 
   function populateGridPresets() {
@@ -2580,6 +2629,7 @@
     });
     document.getElementById('selectFont').addEventListener('change', (e) => {
       state.fontId = e.target.value;
+      document.getElementById('btnFontRemove').hidden = !state.fontId.startsWith('custom:');
       renderPreview();
     });
     bindRange('rangeFontScale', 'valFontScale', 'fontScale', (v) => `${v}%`);
@@ -3111,6 +3161,7 @@
     renderFieldConfigList();
     syncControlsFromState();
     bindEvents();
+    bindCustomFonts();
     renderPreview();
     requestAnimationFrame(fitZoom);
   }

@@ -1323,3 +1323,7 @@ input.badge-input { width: 80px !important; flex: 0 0 auto; font-size: 16px; fon
 .edit-row { display: flex; flex-direction: column; gap: 5px; padding: 8px; border: 1px solid var(--border); border-radius: 9px; }
 .edit-row input[type="text"] { width: 100%; font: inherit; font-size: 16px; padding: 7px 8px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--surface); color: var(--ink); }
 .edit-row input[type="text"]:disabled { opacity: .4; }
+
+.font-add { margin-top: 8px; width: 100%; padding: 10px; border-radius: 10px; border: 1px dashed #94a3b8; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.font-add[hidden] { display: none; }
+.legacy-text { font-weight: 400 !important; text-transform: none !important; letter-spacing: 0 !important; }
