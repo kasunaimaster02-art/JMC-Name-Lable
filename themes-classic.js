@@ -1,4 +1,4 @@
-// Twenty colourful classic themes. All art is original inline SVG (980 x 530).
+// Colourful classic themes. All art is original inline SVG (980 x 530).
 (function () {
   const uri = (s) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
   const W = 980;
@@ -108,6 +108,48 @@
       many([[34, 0], [496, 0]], (y) => Array.from({ length: 11 }, (_, i) => { const x = 50 + i * 80; return stroke(`M${x} ${y}q20 -18 40 0t40 0`, '#15803d', 4) + leaf(x + 20, y - 8, -55, 20, '#16a34a') + leaf(x + 60, y + 8, 55, 20, '#65a30d') + dot(x, y, 6, '#dc2626'); }).join('')) +
       many([[34], [946]], (x) => Array.from({ length: 5 }, (_, i) => { const y = 75 + i * 80; return stroke(`M${x} ${y}q-18 20 0 40t0 40`, '#15803d', 4) + leaf(x - 8, y + 20, -145, 20, '#16a34a') + leaf(x + 8, y + 60, -35, 20, '#65a30d') + dot(x, y, 6, '#dc2626'); }).join('')) +
       four(flower(34, 34, 30, '#f97316', '#7f1d1d', 8))]
+,
+    ['moonstone', 'Moonstone', 'සඳකඩ පහණ', '#44403c', '#b45309',
+      grad('#fafaf9', '#e7e5e4') + rect(16, 16, W - 32, H - 32, 'none', 16, 'stroke="#78716c" stroke-width="4"') +
+      [[0, H], [W, H]].map(([x, y]) => [['#a8a29e', 190], ['#f5f5f4', 172], ['#b45309', 160], ['#fef3c7', 148], ['#78716c', 112], ['#fafaf9', 100], ['#a16207', 62], ['#fde68a', 48]].map(([c, r]) => dot(x, y, r, c)).join('') +
+        at(x, y, 0, ring(36, (i, a) => `<ellipse cy="-130" rx="7" ry="15" fill="#92400e" transform="rotate(${a})"/>`) + ring(24, (i, a) => `<ellipse cy="-80" rx="7" ry="16" fill="#57534e" transform="rotate(${a})"/>`))).join('') +
+      four(stroke('M30 110Q30 30 110 30M46 96Q46 46 96 46', '#78716c', 4))],
+    ['batik', 'Batik', 'බතික් කලාව', '#1e3a8a', '#ea580c',
+      grad('#fff7ed', '#fef3c7') + [0, H - 62].map((y) => rect(0, y, W, 62, '#1e3a8a') + Array.from({ length: 17 }, (_, i) => flower(i * 62, y + 31, 24, i % 2 ? '#f97316' : '#fbbf24', '#7f1d1d', 8) + dot(i * 62 + 31, y + 14, 5, '#fef3c7') + dot(i * 62 + 31, y + 48, 5, '#fef3c7')).join('') + stroke(`M0 ${y + 3}H${W}M0 ${y + 59}H${W}`, '#f59e0b', 4)).join('') +
+      [13, W - 13].map((x) => Array.from({ length: 13 }, (_, i) => dot(x, 80 + i * 31, 7, i % 2 ? '#ea580c' : '#1e3a8a')).join('')).join('')],
+    ['lotuspond', 'Lotus Pond', 'නෙළුම් විල', '#9d174d', '#0f766e',
+      grad('#ecfeff', '#ccfbf1') + path('M0 440Q250 405 490 445T980 430V530H0Z', '#5eead4') + path('M0 485Q250 455 490 490T980 475V530H0Z', '#2dd4bf') +
+      many([[150, 500, 70], [360, 512, 45], [640, 508, 55], [840, 495, 75]], (x, y, r) => path(`M${x} ${y}L${x + r} ${y - r * 0.18}A${r} ${r * 0.36} 0 1 1 ${x + r * 0.7} ${y - r * 0.3}Z`, '#15803d')) +
+      many([[75, 462, 1.15], [905, 455, 1.25], [250, 488, 0.65], [745, 490, 0.7], [925, 175, 0.55]], (x, y, s) => at(x, y, 0, many([[-74, '#db2777'], [74, '#db2777'], [-48, '#ec4899'], [48, '#ec4899'], [-23, '#f472b6'], [23, '#f472b6'], [0, '#f9a8d4']], (a, c) => path('M0 0C-24-22-18-55 0-76 18-55 24-22 0 0Z', c, `transform="rotate(${a})" stroke="#fff" stroke-width="2"`)) + dot(0, -10, 10, '#facc15'), s))],
+    ['teahills', 'Tea Country', 'තේ කඳුකරය', '#14532d', '#ca8a04',
+      grad('#e0f2fe', '#fefce8') + dot(850, 170, 42, '#fde047') + path('M0 350L170 190 330 330 520 180 720 340 860 250 980 320V530H0Z', '#93c5fd', 'opacity=".55"') +
+      path('M0 400Q180 290 400 390T980 370V530H0Z', '#4ade80') + path('M0 460Q260 370 540 455T980 430V530H0Z', '#16a34a') +
+      Array.from({ length: 5 }, (_, i) => stroke(`M0 ${478 + i * 13}Q260 ${400 + i * 24} 540 ${472 + i * 13}T980 ${450 + i * 17}`, '#14532d', 5, 'stroke-dasharray="2 14"')).join('')],
+    ['porcelain', 'Blue Porcelain', 'නිල් පිඟන් මැටි', '#1e40af', '#0ea5e9',
+      rect(0, 0, W, H, '#f8fbff') + rect(14, 14, W - 28, H - 28, 'none', 14, 'stroke="#1e40af" stroke-width="10"') + rect(30, 30, W - 60, H - 60, 'none', 8, 'stroke="#60a5fa" stroke-width="3"') +
+      four(flower(70, 70, 58, '#1d4ed8', '#bfdbfe', 8) + flower(70, 70, 28, '#93c5fd', '#1e3a8a', 6) + stroke('M135 58Q190 20 230 55T320 52M58 135Q20 190 55 230T52 320', '#2563eb', 6) +
+        leaf(172, 46, -20, 42, '#3b82f6') + leaf(248, 58, 25, 36, '#1d4ed8') + leaf(46, 172, 110, 42, '#3b82f6') + leaf(58, 248, 65, 36, '#1d4ed8') + flower(330, 52, 17, '#60a5fa', '#1e3a8a'))],
+    ['marble', 'Marble and Gold', 'කිරිගරුඬ සහ රන්', '#1c1917', '#b8860b',
+      grad('#ffffff', '#e7e5e4', '#fafaf9') + many([['M-20 120C160 150 200 40 380 70S640 -10 720 30', 7], ['M300 550C380 440 520 500 640 420S900 440 1000 330', 5], ['M-20 380C90 350 110 470 260 480', 3], ['M760 -10C800 90 900 80 1000 190', 3]], (d, w) => stroke(d, '#a8a29e', w, 'opacity=".45"')) +
+      path('M0 0H260L0 190Z', '#b8860b') + path('M0 0H205L0 150Z', '#fcd34d') + path('M0 0H150L0 108Z', '#292524') + path('M980 530H720L980 340Z', '#b8860b') + path('M980 530H775L980 380Z', '#fcd34d') + path('M980 530H830L980 422Z', '#292524') +
+      rect(22, 22, W - 44, H - 44, 'none', 4, 'stroke="#b8860b" stroke-width="4"')],
+    ['parchment', 'Old Parchment', 'පැරණි පත්‍රිකාව', '#5c3310', '#92400e',
+      rect(0, 0, W, H, '#e9d3a1') + rect(20, 20, W - 40, H - 40, '#f6e7c1', 26) + scatter(70, ['#b08850', '#c9a465'], (x, y, c, i) => dot(x, y, 2 + (i % 7), c, 0.35)) +
+      rect(36, 36, W - 72, H - 72, 'none', 6, 'stroke="#7c4a12" stroke-width="5"') + rect(48, 48, W - 96, H - 96, 'none', 2, 'stroke="#7c4a12" stroke-width="1.5"') +
+      four(stroke('M36 150C90 140 100 100 70 92S50 128 82 124M150 36C140 90 100 100 92 70S128 50 124 82M36 36L96 96', '#7c4a12', 4)) +
+      many([[490, 500], [490, 30]], (x, y) => stroke(`M${x - 90} ${y}q45 -22 90 0t90 0`, '#7c4a12', 3) + dot(x, y, 9, '#92400e'))],
+    ['artdeco', 'Art Deco', 'රන් කිරණ', '#0f172a', '#d4a017',
+      grad('#134e4a', '#0f2f3a') + [[0, H], [W, H]].map(([x, y]) => at(x, y, 0, ring(24, (i, a) => path('M0 0L-22-215 22-215Z', i % 2 ? '#d4a017' : '#fde68a', `transform="rotate(${a})"`)) + dot(0, 0, 112, '#134e4a') + dot(0, 0, 100, '#d4a017') + dot(0, 0, 84, '#0f2f3a') + dot(0, 0, 40, '#fde68a'))).join('') +
+      rect(20, 20, W - 40, H - 40, 'none', 4, 'stroke="#d4a017" stroke-width="5"') + rect(34, 34, W - 68, H - 68, 'none', 2, 'stroke="#fde68a" stroke-width="1.5"') +
+      four(path('M20 20H130L110 40H40V110L20 130Z', '#d4a017'))],
+    ['autumn', 'Autumn Leaves', 'සරත් කොළ', '#7c2d12', '#d97706',
+      grad('#fffbeb', '#ffedd5') + many([[0, 0, 20, 180, '#dc2626'], [0, 0, 55, 160, '#f59e0b'], [0, 0, 85, 130, '#b45309'], [980, 530, 200, 190, '#c2410c'], [980, 530, 235, 165, '#eab308'], [980, 530, 265, 140, '#dc2626'], [0, 530, -25, 150, '#ea580c'], [0, 530, -60, 135, '#a16207'], [980, 0, 118, 140, '#d97706'], [980, 0, 158, 165, '#b91c1c']], (x, y, a, l, c) => leaf(x, y, a, l, c, '#fff7ed')) +
+      many([[250, 500, 40, '#f59e0b'], [420, 508, -30, '#dc2626'], [610, 496, 160, '#ea580c'], [760, 505, 20, '#b45309'], [60, 250, 70, '#eab308'], [915, 300, 115, '#c2410c'], [560, 150, -160, '#f59e0b']], (x, y, a, c) => leaf(x, y, a, 46, c, '#fff7ed'))],
+    ['navyfloral', 'Navy Floral', 'රාත්‍රී මල්', '#172554', '#db2777',
+      grad('#172554', '#1e1b4b') + rect(18, 18, W - 36, H - 36, 'none', 16, 'stroke="#fcd34d" stroke-width="3"') +
+      four(leaf(20, 20, 8, 180, '#0f766e') + leaf(20, 20, 82, 165, '#0d9488') + leaf(20, 20, 45, 190, '#115e59') + stroke('M60 30Q170 20 240 62M30 60Q20 170 62 240', '#fcd34d', 3) +
+        flower(78, 78, 66, '#f472b6', '#fde047', 7) + flower(78, 78, 34, '#fbcfe8', '#f59e0b', 6) + flower(188, 46, 30, '#fb923c', '#fef3c7') + flower(46, 188, 30, '#c084fc', '#fef3c7') + dot(244, 62, 8, '#fcd34d') + dot(62, 244, 8, '#fcd34d')) +
+      scatter(20, ['#fde68a', '#ffffff'], (x, y, c, i) => dot(x, y, 2 + (i % 3), c, 0.8))]
   ];
 
   THEMES.forEach(([id, nameEn, nameSi, primary, accent, body]) => {
