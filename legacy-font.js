@@ -8,12 +8,12 @@
     'ප': 'm', 'ඵ': 'M', 'බ': 'n', 'භ': 'N', 'ම': 'u', 'ඹ': 'U', 'ය': 'h', 'ර': 'r', 'ල': ',', 'ව': 'j', 'ශ': 'Y', 'ෂ': 'I',
     'ස': 'i', 'හ': 'y', 'ළ': '<', 'ෆ': '*' };
   // Letters whose hal, is-pilla and dig is-pilla forms are single glyphs.
-  const HAL = { 'ඛ': 'Ä', 'ච': 'É', 'ජ': 'Ê', 'ඡ': 'þ', 'ට': 'Ü', 'ඩ': 'â', 'ධ': 'è', 'බ': 'í', 'ම': 'ï', 'ව': 'õ', 'ඹ': 'ò', 'ඬ': 'å' };
-  const I = { 'ඛ': 'Å', 'ච': 'Ñ', 'ජ': 'ð', 'ඡ': 'ý', 'ට': 'á', 'ඨ': 'À', 'ඩ': 'ä', 'ඪ': 'Î', 'ථ': 'Ó', 'ද': 'È', 'ධ': 'ê', 'ඵ': 'Ý',
+  const HAL = { 'ර': '¾', 'ඛ': 'Ä', 'ච': 'É', 'ජ': 'Ê', 'ඡ': 'þ', 'ට': 'Ü', 'ඩ': 'â', 'ධ': 'è', 'බ': 'í', 'ම': 'ï', 'ව': 'õ', 'ඹ': 'ò', 'ඬ': 'å' };
+  const I = { 'ර': 'ß', 'ණ': '‚', 'ඣ': '¯', 'ඛ': 'Å', 'ච': 'Ñ', 'ජ': 'ð', 'ඡ': 'ý', 'ට': 'á', 'ඨ': 'À', 'ඩ': 'ä', 'ඪ': 'Î', 'ථ': 'Ó', 'ද': 'È', 'ධ': 'ê', 'ඵ': 'Ý',
     'බ': 'ì', 'ම': 'ñ', 'ව': 'ú', 'ඹ': 'ô', 'ඳ': '¢', 'ඬ': 'ç' };
-  const II = { 'ඛ': 'Ç', 'ච': 'Ö', 'ජ': 'Ô', 'ට': 'à', 'ඨ': 'Á', 'ඩ': 'ã', 'ඪ': 'Ð', 'ථ': 'Ò', 'ද': '§', 'ධ': 'ë', 'ඵ': 'Ú',
+  const II = { 'ර': 'Í', 'ණ': 'Œ', 'ඣ': '°', 'ඛ': 'Ç', 'ච': 'Ö', 'ජ': 'Ô', 'ට': 'à', 'ඨ': 'Á', 'ඩ': 'ã', 'ඪ': 'Ð', 'ථ': 'Ò', 'ද': '§', 'ධ': 'ë', 'ඵ': 'Ú',
     'බ': 'î', 'ම': 'ó', 'ව': 'ù', 'ඹ': 'ö', 'ඳ': '£', 'ඬ': 'é' };
-  const LOW_U = 'කගතභශ'; // these take the small pa-pilla
+  const LOW_U = 'කගඟතභශ'; // these take the small pa-pilla
   const SPECIAL = {
     'ර': { 'ු': 're', 'ූ': 'rE', 'ැ': '/', 'ෑ': '?' },
     'ද': { 'ු': 'ÿ', 'ූ': '¥', 'ැ': '±' },
@@ -31,12 +31,6 @@
     let out = '';
     let i = 0;
     while (i < s.length) {
-      // Repaya: written after the letter it sits on.
-      let repaya = '';
-      if (s[i] === 'ර' && s[i + 1] === HALANT && s[i + 2] === ZWJ && CONS[s[i + 3]] && s[i + 3] !== 'ය') {
-        repaya = '¾';
-        i += 3;
-      }
       const c = s[i];
       if (VOWELS[c]) { out += VOWELS[c]; i++; }
       else if (CONS[c]) {
@@ -52,6 +46,8 @@
           letter = '';
           i += 3;
         }
+        // ශ්‍රී has a glyph of its own.
+        if (c === 'ශ' && joined === '%' && s[i] === 'ී') { out += '›'; i++; continue; }
         const v = s[i];
         let pre = '';
         let body = base;
@@ -69,7 +65,7 @@
         else if (v === 'ී' && II[letter]) { body = II[letter]; i++; }
         else if ((v === 'ු' || v === 'ූ') && letter && LOW_U.includes(letter)) { post = v === 'ු' ? '=' : '+'; i++; }
         else if (SIGNS[v]) { post = SIGNS[v]; i++; }
-        out += pre + body + joined + post + repaya;
+        out += pre + body + joined + post;
       } else if (c === 'ං') { out += 'x'; i++; }
       else if (c === 'ඃ') { out += '#'; i++; }
       else if (c === ZWJ) { i++; }
@@ -165,7 +161,7 @@
   }
 
   // Fonts that come with the app, so every device has them without adding a file.
-  const BUILT_IN = [{ family: 'jmc-4u-amantha', name: '4u Amantha', data: 'url(4u-amantha.ttf?v=29)' }];
+  const BUILT_IN = [{ family: 'jmc-4u-amantha', name: '4u Amantha', data: 'url(4u-amantha.ttf?v=31)' }];
 
   window.JMC_LEGACY = {
     convert,
