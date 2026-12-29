@@ -26,7 +26,7 @@
   const HALANT = '්';
   const ZWJ = '‍';
 
-  function convert(text) {
+  function convert(text, fix) {
     const s = String(text).normalize('NFC');
     let out = '';
     let i = 0;
@@ -71,12 +71,14 @@
       else if (c === ZWJ) { i++; }
       else { out += SIGNS[c] || c; i++; }
     }
-    return out;
+    return fix ? Array.from(out, (ch) => fix[ch] || ch).join('') : out;
   }
 
   // Sinhala stretches get the legacy font; English and numbers keep theirs.
   const RUN = /([඀-෿](?:[඀-෿‍]|[ ](?=[඀-෿]))*)/;
   const runs = (text) => String(text).split(RUN).map((part, i) => ({ part, sinhala: i % 2 === 1 })).filter((r) => r.part);
+
+  const fixFor = (family) => (fonts.get(family) || {}).fix;
 
   function inMarkup(html, family) {
     const holder = document.createElement('template');
@@ -90,7 +92,7 @@
         const span = document.createElement('span');
         span.className = 'legacy-text';
         span.style.fontFamily = `'${family}'`;
-        span.textContent = convert(r.part);
+        span.textContent = convert(r.part, fixFor(family));
         return span;
       }));
     });
@@ -104,7 +106,7 @@
       const font = ctx.font;
       let width = 0;
       runs(text).forEach((r) => {
-        const shown = r.sinhala ? convert(r.part) : r.part;
+        const shown = r.sinhala ? convert(r.part, fixFor(family)) : r.part;
         ctx.font = r.sinhala ? font.replace(/^.*?([\d.]+px).*$/, `$1 '${family}'`) : font;
         const w = measureText.call(ctx, shown).width;
         if (draw) draw(shown, width);
@@ -157,11 +159,20 @@
     const latin = probe.measureText('wdukA;').width;
     probe.font = '100px serif';
     const unicode = width('serif') === width('monospace') && latin === probe.measureText('wdukA;').width;
-    fonts.set(item.family, { name: item.name, unicode });
+    fonts.set(item.family, { name: item.name, unicode, fix: item.fix });
   }
 
   // Fonts that come with the app, so every device has them without adding a file.
-  const BUILT_IN = [{ family: 'jmc-4u-amantha', name: '4u Amantha', data: 'url(4u-amantha.ttf?v=31)' }];
+  const built = (id, name, fix) => ({ family: `jmc-${id}`, name, data: `url(${id}.ttf?v=32)`, fix });
+  // "fix": letters a font keeps somewhere else, or does not have (then they are built from parts).
+  const BUILT_IN = [
+    built('4u-amantha', '4u Amantha'),
+    built('priyangani', 'Priyangani'),
+    built('amarabandu', 'Amarabandu'),
+    built('parasathu', 'AM Parasathu', { '‚': 'Ks', 'Œ': 'KS', '›': '•', 'Ë': 'Ì', '~': 'Ë', 'û': '™', 'ü': '[Q' }),
+    built('apura', 'Apex A.Pura', { 'Œ': 'KS', 'ƒ': '|e' }),
+    built('upeksha', 'Upeksha')
+  ];
 
   window.JMC_LEGACY = {
     convert,
