@@ -1335,3 +1335,24 @@ input.badge-input { width: 80px !important; flex: 0 0 auto; font-size: 16px; fon
 .ink-row span { flex: 1; }
 .ink-row input[type=color] { width: 64px; height: 36px; }
 .ink-row button { width: 36px; height: 36px; border-radius: 8px; border: 1px solid #cbd5e1; background: transparent; color: inherit; cursor: pointer; }
+
+.wide-btn { width: 100%; margin: 4px 0; justify-content: center; }
+#kidsBox[hidden] { display: none; }
+#inputKids, #inputOrderFind { width: 100%; box-sizing: border-box; margin: 6px 0; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 8px; font: inherit; }
+.orders summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+#orderList { max-height: 260px; overflow-y: auto; }
+.order-row { display: flex; gap: 6px; margin-bottom: 6px; }
+.order-row button { border: 1px solid var(--border-strong); background: var(--surface); color: inherit; border-radius: 8px; padding: 8px 10px; font: inherit; cursor: pointer; }
+.order-row button:first-child { flex: 1; min-width: 0; text-align: left; display: flex; flex-direction: column; }
+.order-row small { color: var(--ink-muted); }
+.theme-card { position: relative; }
+.fav-star { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.92); color: #94a3b8; font-size: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.fav-star.on { color: #f59e0b; }
+.undo-btn { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 60; padding: 10px 16px; border-radius: 999px; border: none; background: #0f172a; color: #fff; font: inherit; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.3); cursor: pointer; }
+.undo-btn:disabled { display: none; }
+@media print {
+  .undo-btn { display: none !important; }
+  .a4-sheet { translate: var(--print-dx, 0mm) var(--print-dy, 0mm); }
+  body.test-print .label-cell > * { visibility: hidden !important; }
+  body.test-print .label-cell { outline: 0.3mm solid #000; outline-offset: -0.2mm; }
+}

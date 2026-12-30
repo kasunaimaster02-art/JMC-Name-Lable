@@ -163,7 +163,7 @@
   }
 
   // Fonts that come with the app, so every device has them without adding a file.
-  const built = (id, name, fix) => ({ family: `jmc-${id}`, name, data: `url(${id}.ttf?v=36)`, fix });
+  const built = (id, name, fix) => ({ family: `jmc-${id}`, name, data: `url(${id}.ttf?v=37)`, fix });
   // "fix": letters a font keeps somewhere else, or does not have (then they are built from parts).
   const BUILT_IN = [
     built('4u-amantha', '4u Amantha'),

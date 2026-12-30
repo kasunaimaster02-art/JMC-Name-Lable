@@ -384,6 +384,7 @@
   function persistState() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
+      remember();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch {
@@ -1130,6 +1131,12 @@
 
   // How many labels to print: the number asked for, else every subject, else one full page.
   function labelTotal(dim) {
+    const kids = kidList().length;
+    return kids ? Math.min(MAX_LABELS, labelBase(dim) * kids) : labelBase(dim);
+  }
+
+  // Labels for one child.
+  function labelBase(dim) {
     const perPage = dim.cols * dim.rows;
     const asked = Math.floor(Number(state.labelCount) || 0);
     if (asked > 0) return Math.min(200, asked);
@@ -1143,7 +1150,8 @@
     if (!state.batchMode) return state.fieldsData.subject;
     const lines = subjectLines();
     if (!lines.length) return state.fieldsData.subject;
-    return lines[idx % lines.length];
+    const own = kidList().length ? idx % labelBase(getSheetDimensionsMm()) : idx;
+    return lines[own % lines.length];
   }
 
   function escapeHtml(str) {
@@ -1259,15 +1267,15 @@
 
   function buildLabelMarkup(subject) {
     const { legacy } = getActiveFont();
-    return withLabelEdit(artIndex, subject, (own) => inLabelLanguage(own, () => (
-      legacy ? window.JMC_LEGACY.inMarkup(labelMarkup(own), legacy) : labelMarkup(own))));
+    return withKid(artIndex, () => withLabelEdit(artIndex, subject, (own) => inLabelLanguage(own, () => (
+      legacy ? window.JMC_LEGACY.inMarkup(labelMarkup(own), legacy) : labelMarkup(own)))));
   }
 
   function drawLabelToCanvas(ctx, x, y, w, h, subject, assets) {
     const { legacy } = getActiveFont();
     const undo = legacy ? window.JMC_LEGACY.onCanvas(ctx, legacy) : null;
     try {
-      return withLabelEdit(assets.index || 0, subject, (own) => inLabelLanguage(own, () => paintLabel(ctx, x, y, w, h, own, assets)));
+      return withKid(assets.index || 0, () => withLabelEdit(assets.index || 0, subject, (own) => inLabelLanguage(own, () => paintLabel(ctx, x, y, w, h, own, assets))));
     } finally {
       if (undo) undo();
     }
@@ -1432,7 +1440,7 @@
     for (let i = 0; i < (needSheet ? total : 0); i++) {
       const subj = getSubjectForIndex(i);
       artIndex = i;
-      const key = `${subj}|${state.pack.length ? i % state.pack.length : 0}|${JSON.stringify((state.artAdj || {})[i] || '')}|${JSON.stringify((state.labelEdits || {})[i] || '')}`;
+      const key = `${kidOf(i)}|${subj}|${state.pack.length ? i % state.pack.length : 0}|${JSON.stringify((state.artAdj || {})[i] || '')}|${JSON.stringify((state.labelEdits || {})[i] || '')}`;
       if (!built.has(key)) {
         const cell = document.createElement('div');
         cell.className = 'label-cell';
@@ -1484,6 +1492,7 @@
     document.getElementById('zoomVal').textContent = `${Math.round(state.zoom * 100)}%`;
 
     persistState();
+    syncKids();
   }
 
   function fitZoom() {
@@ -1519,6 +1528,7 @@
     renderPresetsList();
   }
 
+  const readFavs = () => readList('jmc_favs');
   const themeGroup = (id) => (id.startsWith('frame-') ? 'frame' : id.startsWith('kids-') ? 'kids' : 'classic');
   let shownGroup = '';
 
@@ -1529,7 +1539,9 @@
       b.classList.toggle('active', b.dataset.group === shownGroup);
       b.onclick = () => { shownGroup = b.dataset.group; renderThemeGallery(); };
     });
-    grid.innerHTML = JMC_THEMES.filter((th) => themeGroup(th.id) === shownGroup).map((theme) => {
+    const favs = readFavs();
+    const inGroup = (th) => (shownGroup === 'fav' ? favs.includes(th.id) : themeGroup(th.id) === shownGroup);
+    grid.innerHTML = JMC_THEMES.filter(inGroup).map((theme) => {
       const active = theme.id === state.themeId ? 'active' : '';
       const bgStyle = theme.bgImage
         ? `background-image:url('${resolveAsset(theme.bgImage)}');`
@@ -1539,11 +1551,20 @@
         <button type="button" class="theme-card ${active}" data-theme="${theme.id}">
           <div class="theme-thumb" style="${bgStyle.replace(/"/g, '&quot;')}">${theme.mascot ? `<img src="${resolveAsset(theme.mascot)}" alt="" />` : ''}${(theme.lines || []).map(([inset, width, style]) => `<i style="inset:${inset * 1.3}px; border:${Math.max(1, width * 1.2)}px ${style} ${theme.borderColor};"></i>`).join('')}</div>
           <span class="theme-name">${escapeHtml(name)}</span>
+          <span class="fav-star${favs.includes(theme.id) ? ' on' : ''}" data-fav="${theme.id}" title="කැමති">★</span>
         </button>
       `;
     }).join('');
+    if (shownGroup === 'fav' && !grid.children.length) grid.textContent = 'තවම නෑ. ඕන template එකක ★ ලකුණ ඔබන්න.';
     grid.querySelectorAll('.theme-card').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        const star = e.target.dataset.fav;
+        if (star) {
+          const list = readFavs();
+          localStorage.setItem('jmc_favs', JSON.stringify(list.includes(star) ? list.filter((x) => x !== star) : [...list, star]));
+          renderThemeGallery();
+          return;
+        }
         const theme = JMC_THEMES.find((x) => x.id === btn.dataset.theme);
         if (!theme) return;
         state.themeId = theme.id;
@@ -2331,6 +2352,7 @@
 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.translate(offset.x * pxPerMm, offset.y * pxPerMm);
 
     const assets = {
       bg: await loadImage(getActiveBgSrc()),
@@ -2846,6 +2868,8 @@
     });
 
     document.getElementById('btnResetAll').addEventListener('click', () => {
+      if (!confirm('විස්තර සහ design එක සේරම මුල් තත්ත්වයට දාන්නද?')) return;
+      remember(true);
       const keepLang = state.lang;
       state = createDefaultState();
       if (keepLang === 'en') {
@@ -3248,6 +3272,241 @@
   }
 
   // ==================== INIT ====================
+  // ==================== MANY CHILDREN ====================
+  // One line per child: name, grade, English name. Each child gets a full set of labels.
+  function kidList() {
+    if (!state.kidsOn) return [];
+    return String(state.kidsText || '').split(/\r?\n/).map((line) => {
+      const [name = '', grade = '', nameEn = ''] = line.split(/[,\t]/).map((v) => v.trim());
+      return { name, grade, nameEn };
+    }).filter((k) => k.name);
+  }
+
+  const MAX_LABELS = 360;
+
+  function kidOf(i) {
+    const kids = kidList();
+    return kids.length ? Math.min(kids.length - 1, Math.floor(i / labelBase(getSheetDimensionsMm()))) : -1;
+  }
+
+  function withKid(i, draw) {
+    const n = kidOf(i);
+    if (n < 0) return draw();
+    const kid = kidList()[n];
+    const { fieldsData } = state;
+    state.fieldsData = { ...fieldsData, name: kid.name, nameEn: kid.nameEn, grade: kid.grade || fieldsData.grade };
+    try {
+      return draw();
+    } finally {
+      state.fieldsData = fieldsData;
+    }
+  }
+
+  function syncKids() {
+    document.getElementById('toggleKids').checked = !!state.kidsOn;
+    document.getElementById('kidsBox').hidden = !state.kidsOn;
+    const box = document.getElementById('inputKids');
+    if (box !== document.activeElement) box.value = state.kidsText || '';
+    const n = kidList().length;
+    const each = labelBase(getSheetDimensionsMm());
+    document.getElementById('kidsNote').textContent = n
+      ? `ළමයි ${n} × ලේබල් ${each} = ${n * each}${n * each > MAX_LABELS ? ` (එකවර උපරිම ${MAX_LABELS}යි)` : ''}`
+      : 'එක පේළියකට එක ළමයෙක්: නම, ශ්‍රේණිය, English නම (අන්තිම දෙක අවශ්‍ය නෑ)';
+  }
+
+  // ==================== UNDO ====================
+  const past = [];
+  let lastSaved = '';
+  let lastPushAt = 0;
+  let quietUntil = 0;
+
+  function remember(force) {
+    const json = JSON.stringify(state);
+    if (json === lastSaved) return;
+    const now = Date.now();
+    // Quick changes in a row (dragging a slider) count as one step.
+    if (lastSaved && now > quietUntil && (force || now - lastPushAt > 900)) {
+      past.push(lastSaved);
+      // Pictures make each step big, so the oldest ones are dropped.
+      while (past.length > 1 && (past.length > 40 || past.reduce((n, s) => n + s.length, 0) > 2e7)) past.shift();
+    }
+    lastPushAt = now;
+    lastSaved = json;
+    document.getElementById('btnUndo').disabled = !past.length;
+  }
+
+  function refreshEverything() {
+    artPick = null;
+    editPick = null;
+    applyLanguage();
+    renderFieldConfigList();
+    syncControlsFromState();
+    renderThemeGallery();
+    renderEditRows();
+    syncKids();
+    renderPreview();
+  }
+
+  function undo() {
+    remember(true);
+    if (!past.length) return;
+    lastSaved = past.pop();
+    quietUntil = Date.now() + 1500;
+    state = JSON.parse(lastSaved);
+    refreshEverything();
+    document.getElementById('btnUndo').disabled = !past.length;
+    showToast('↶ කලින් තත්ත්වයට ගත්තා');
+  }
+
+  // ==================== SAVED ORDERS ====================
+  const ORDERS_KEY = 'jmc_orders';
+
+  function readList(key) {
+    try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; }
+  }
+
+  function saveOrder() {
+    const kids = kidList();
+    const { name, school, grade } = state.fieldsData;
+    const title = kids.length ? `${kids[0].name}${kids.length > 1 ? ` +${kids.length - 1}` : ''}` : String(name || '').trim();
+    if (!title) return false;
+    // Photos are too big to keep for every child; the words and the design are kept.
+    const data = JSON.parse(JSON.stringify(state));
+    ['pack', 'crestSrc', 'customBgSrc', 'customBgName'].forEach((k) => delete data[k]);
+    if (String(data.photoSrc).startsWith('data:')) { delete data.photoSrc; delete data.photoName; }
+    if (data.art && String(data.art.src).startsWith('data:')) delete data.art;
+    const key = `${title}|${school}|${grade}`;
+    const list = [{ key, title, school, grade, at: Date.now(), data }, ...readList(ORDERS_KEY).filter((o) => o.key !== key)].slice(0, 150);
+    while (list.length) {
+      try { localStorage.setItem(ORDERS_KEY, JSON.stringify(list)); break; } catch { list.pop(); }
+    }
+    renderOrders();
+    return list.length > 0;
+  }
+
+  // Pictures uploaded for one child must not follow to the next.
+  function dropChildPictures() {
+    if (state.art && String(state.art.src).startsWith('data:')) document.getElementById('btnRemoveArt').click();
+    if (String(state.photoSrc).startsWith('data:')) document.getElementById('btnRemovePhoto').click();
+  }
+
+  function openOrder(order) {
+    remember(true);
+    dropChildPictures();
+    state = {
+      ...state,
+      ...order.data,
+      fieldsData: { ...createDefaultState().fieldsData, ...order.data.fieldsData },
+      fieldsConfig: orderFields(order.data.fieldsConfig || state.fieldsConfig)
+    };
+    refreshEverything();
+    showToast(`${order.title} — ආයේ ගත්තා`);
+  }
+
+  function renderOrders() {
+    const orders = readList(ORDERS_KEY);
+    const find = document.getElementById('inputOrderFind').value.trim().toLowerCase();
+    document.getElementById('orderCount').textContent = orders.length;
+    const shown = orders.filter((o) => `${o.title} ${o.school} ${o.grade}`.toLowerCase().includes(find)).slice(0, 40);
+    document.getElementById('orderList').replaceChildren(...shown.map((o) => {
+      const row = document.createElement('div');
+      row.className = 'order-row';
+      const open = document.createElement('button');
+      open.type = 'button';
+      const name = document.createElement('b');
+      name.textContent = o.title;
+      const info = document.createElement('small');
+      info.textContent = [o.grade, o.school, new Date(o.at).toLocaleDateString('en-GB')].filter(Boolean).join(' · ');
+      open.append(name, info);
+      open.addEventListener('click', () => openOrder(o));
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.textContent = '🗑';
+      del.setAttribute('aria-label', 'මකන්න');
+      del.addEventListener('click', () => {
+        if (!confirm(`"${o.title}" ලැයිස්තුවෙන් මකන්නද?`)) return;
+        localStorage.setItem(ORDERS_KEY, JSON.stringify(readList(ORDERS_KEY).filter((x) => x.key !== o.key)));
+        renderOrders();
+      });
+      row.append(open, del);
+      return row;
+    }));
+  }
+
+  function newChild() {
+    remember(true);
+    const kept = saveOrder();
+    dropChildPictures();
+    const fieldsData = { ...state.fieldsData };
+    ['name', 'nameEn', 'school', 'schoolEn', 'grade', 'roll', 'phone', 'teacher'].forEach((k) => { fieldsData[k] = ''; });
+    Object.assign(state, { fieldsData, labelEdits: {}, artAdj: {}, kidsText: '', kidsOn: false });
+    refreshEverything();
+    showToast(kept ? 'කලින් ළමයා සුරැකුවා. අලුත් විස්තර දාන්න' : 'අලුත් විස්තර දාන්න');
+    document.getElementById('inputName').focus();
+  }
+
+  // ==================== PRINTER ALIGNMENT ====================
+  // Kept apart from the design: it belongs to this printer.
+  const OFFSET_KEY = 'jmc_print_offset';
+  let offset = { x: 0, y: 0 };
+
+  function setOffset(next) {
+    const limit = (v) => Math.max(-10, Math.min(10, Number(v) || 0));
+    offset = { x: limit(next.x), y: limit(next.y) };
+    document.documentElement.style.setProperty('--print-dx', `${offset.x}mm`);
+    document.documentElement.style.setProperty('--print-dy', `${offset.y}mm`);
+    try { localStorage.setItem(OFFSET_KEY, JSON.stringify(offset)); } catch { /* not kept */ }
+  }
+
+  function testPrint() {
+    document.body.classList.add('test-print');
+    window.addEventListener('afterprint', () => document.body.classList.remove('test-print'), { once: true });
+    renderNow({ type: 'beforeprint' });
+    window.print();
+  }
+
+  function bindExtras() {
+    document.getElementById('btnUndo').addEventListener('click', undo);
+    document.addEventListener('keydown', (e) => {
+      // Inside a text box Ctrl+Z stays the browser's own undo.
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !isTypingBox(e.target)) {
+        e.preventDefault();
+        undo();
+      }
+    });
+    document.getElementById('btnNewChild').addEventListener('click', newChild);
+    document.getElementById('toggleKids').addEventListener('change', (e) => {
+      state.kidsOn = e.target.checked;
+      syncKids();
+      renderPreview();
+    });
+    document.getElementById('inputKids').addEventListener('input', (e) => {
+      state.kidsText = e.target.value;
+      syncKids();
+      renderPreview();
+    });
+    document.getElementById('inputOrderFind').addEventListener('input', renderOrders);
+    document.getElementById('btnSaveOrder').addEventListener('click', () => {
+      showToast(saveOrder() ? 'සුරැකුවා' : 'මුලින් නමක් type කරන්න');
+    });
+    ['btnPrint', 'btnExportPng', 'btnExportPdf', 'btnExportSinglePng'].forEach((id) => {
+      document.getElementById(id).addEventListener('click', saveOrder);
+    });
+    offset = { x: 0, y: 0, ...(readList(OFFSET_KEY) || {}) };
+    setOffset(offset);
+    ['x', 'y'].forEach((k) => {
+      const el = document.getElementById(`offset_${k}`);
+      el.value = offset[k];
+      el.addEventListener('input', () => setOffset({ ...offset, [k]: el.value }));
+    });
+    document.getElementById('btnTestPrint').addEventListener('click', testPrint);
+    syncKids();
+    renderOrders();
+    // What the app sets up while opening is not something to undo.
+    lastSaved = JSON.stringify(state);
+    quietUntil = Date.now() + 1500;
+  }
+
   function init() {
     populateFonts();
     enhanceControls();
@@ -3262,6 +3521,7 @@
     bindCustomFonts();
     bindInk();
     bindTyping();
+    bindExtras();
     renderPreview();
     requestAnimationFrame(fitZoom);
   }

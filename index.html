@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Abhaya+Libre:wght@500;700;800&family=Fredoka:wght@500;600;700&family=Gemunu+Libre:wght@500;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800&family=Poppins:wght@500;600;700;800&family=Maname&family=Noto+Serif+Sinhala:wght@400;600;700;800&family=Yaldevi:wght@400;500;600;700&family=Stick+No+Bills:wght@400;500;600;700;800&family=Tinos:wght@400;700&family=Arimo:wght@400;700&family=Carlito:wght@400;700&family=Gelasio:wght@400;700&family=Playfair+Display:wght@400;700&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=36" />
+  <link rel="stylesheet" href="style.css?v=37" />
   <style id="dynamicPageRule">@page { size: A4 portrait; margin: 0; }</style>
 </head>
 <body>
@@ -117,6 +117,22 @@
       <div class="tab-scroll">
         <!-- TAB 1: DETAILS -->
         <section class="tab-panel active" id="panel-details">
+          <div class="section-card">
+            <button type="button" class="btn btn-primary wide-btn" id="btnNewChild">➕ අලුත් ළමයා</button>
+            <label class="toggle-row"><span>ළමයි ගොඩක් එකපාර</span><input type="checkbox" id="toggleKids" /></label>
+            <div id="kidsBox" hidden>
+              <textarea id="inputKids" rows="6" placeholder="නිමල් පෙරේරා&#10;කවිඳු සිල්වා, 4 B&#10;සඳුනි, 2 A, Sanduni"></textarea>
+              <small id="kidsNote"></small>
+            </div>
+            <details class="orders">
+              <summary>🗂 කලින් හදපු ඒවා (<span id="orderCount">0</span>)</summary>
+              <input type="text" id="inputOrderFind" placeholder="නමින් හෝ පාසලින් හොයන්න" />
+              <button type="button" class="btn btn-sm wide-btn" id="btnSaveOrder">💾 දැන් තියෙන එක සුරකින්න</button>
+              <div id="orderList"></div>
+              <small>Print හෝ download කරද්දිත් මේකට සුරැකෙනවා. මේ device එකේ විතරයි. Photos සුරැකෙන්නේ නෑ.</small>
+            </details>
+          </div>
+
           <div class="section-card">
             <h2 class="section-title" data-i18n="secHeader">ලේබල් ශීර්ෂය</h2>
             <div class="field-grid">
@@ -464,6 +480,7 @@
               <button type="button" class="btn btn-sm" id="btnBlackDouble">⬛ කළු ඉරි දෙක</button>
             </div>
             <div class="segmented theme-groups" id="themeGroups">
+              <button type="button" data-group="fav">★ කැමති</button>
               <button type="button" data-group="frame">රාමු</button>
               <button type="button" data-group="kids">ළමා</button>
               <button type="button" data-group="classic">සම්භාව්‍ය</button>
@@ -692,6 +709,16 @@
           </div>
 
           <div class="section-card">
+            <h2 class="section-title">Printer එකට ගැලපීම</h2>
+            <div class="field-grid">
+              <div class="field"><label for="offset_x">දකුණට (mm)</label><input type="number" id="offset_x" min="-10" max="10" step="0.5" /></div>
+              <div class="field"><label for="offset_y">පහළට (mm)</label><input type="number" id="offset_y" min="-10" max="10" step="0.5" /></div>
+            </div>
+            <small>ලේබල් වමට හෝ උඩට යනවා නම් ධන (+) ගාණක්, අනිත් පැත්තට නම් ඍණ (−) ගාණක් දාන්න.</small>
+            <button type="button" class="btn btn-sm wide-btn" id="btnTestPrint">🖨 Test print (කොටු විතරක්)</button>
+          </div>
+
+          <div class="section-card">
             <h2 class="section-title" data-i18n="secReset">සැකසුම් නැවත සකසන්න</h2>
             <button type="button" class="btn btn-danger btn-sm" id="btnResetAll" data-i18n="btnResetAll">මුල් තත්ත්වයට පත් කරන්න</button>
           </div>
@@ -720,7 +747,7 @@
           <button type="button" id="dragArtBtn">රූපය</button>
           <button type="button" id="dragTextBtn">විස්තර</button>
         </div>
-        <small class="app-version">v36</small>
+        <small class="app-version">v37</small>
       </div>
 
       <div class="stage-scroll" id="stageScroll">
@@ -746,12 +773,13 @@
 
   <!-- jsPDF for direct client-side print-ready PDF export (falls back cleanly to browser print) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-  <script src="assets-bundle.js?v=36"></script>
-  <script src="templates.js?v=36"></script>
-  <script src="legacy-font.js?v=36"></script>
-  <script src="themes-kids.js?v=36"></script>
-  <script src="themes-classic.js?v=36"></script>
-  <script src="app.js?v=36"></script>
-  <script src="pwa.js?v=36"></script>
+  <script src="assets-bundle.js?v=37"></script>
+  <script src="templates.js?v=37"></script>
+  <script src="legacy-font.js?v=37"></script>
+  <script src="themes-kids.js?v=37"></script>
+  <script src="themes-classic.js?v=37"></script>
+  <script src="app.js?v=37"></script>
+  <script src="pwa.js?v=37"></script>
+  <button type="button" id="btnUndo" class="undo-btn no-print" disabled title="Ctrl+Z">↶ Undo</button>
 </body>
 </html>
