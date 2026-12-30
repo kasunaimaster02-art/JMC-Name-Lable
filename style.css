@@ -1357,10 +1357,3 @@ input.badge-input { width: 80px !important; flex: 0 0 auto; font-size: 16px; fon
   body.test-print .label-cell { outline: 0.3mm solid #000; outline-offset: -0.2mm; }
 }
 
-/* Cartoon sticker pack picker */
-.pack-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:10px 0 14px}
-.pack-card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;border:2px solid var(--border,#e2e8f0);border-radius:16px;background:var(--card,#fff);color:inherit;cursor:pointer;font:inherit}
-.pack-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md,0 8px 24px rgba(15,23,42,.12))}
-.pack-card img{width:72px;height:72px;object-fit:contain}
-.pack-card span{font-weight:700;font-size:.82rem;line-height:1.25;text-align:center}
-.pack-card small{opacity:.7;font-size:.72rem}

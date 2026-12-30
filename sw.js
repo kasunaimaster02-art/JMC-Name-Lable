@@ -1,7 +1,7 @@
 /* Offline support. Own files: network first (updates show at once), cache when offline. */
-const CACHE = 'jmc-labels-v38';
-const CORE = ['./', 'style.css?v=38', 'assets-bundle.js?v=38', 'templates.js?v=38', 'legacy-font.js?v=38', '4u-amantha.ttf?v=38', 'priyangani.ttf?v=38', 'amarabandu.ttf?v=38', 'parasathu.ttf?v=38', 'apura.ttf?v=38', 'upeksha.ttf?v=38', 'themes-kids.js?v=38', 'themes-classic.js?v=38', 'themes-packs.js?v=38',
-  'app.js?v=38', 'pwa.js?v=38', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'jmc-labels-v39';
+const CORE = ['./', 'style.css?v=39', 'assets-bundle.js?v=39', 'templates.js?v=39', 'legacy-font.js?v=39', '4u-amantha.ttf?v=39', 'priyangani.ttf?v=39', 'amarabandu.ttf?v=39', 'parasathu.ttf?v=39', 'apura.ttf?v=39', 'upeksha.ttf?v=39', 'themes-kids.js?v=39', 'themes-classic.js?v=39', 'themes-packs.js?v=39',
+  'app.js?v=39', 'pwa.js?v=39', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const PDF_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 const CDN = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
