@@ -9,8 +9,8 @@ A free, browser-based school book label & name tag studio tailored for Sri Lanka
   - Upload a **student photo** with drag & drop, shape masks (Circle, Rounded Square, Oval, Arch, Square), zoom, pan (X/Y), and custom border.
   - Upload a **school crest / logo** displayed in the header banner.
   - Upload any **custom background / cartoon image** with white-wash overlay and text-box opacity sliders so text always stays crisp.
-- **75 Ready-Made Themes:** classic, kids, plain-frame and modern geometric frame themes (pastel rainbow, cloud bubble, holographic geometry, Bauhaus, origami, checker, neon grid, modern arch, confetti dots and geometric triangles).
-- **Sticker/Photo Size:** Adjust the sticker or photo size from 20% to 200%.
+- **79 Ready-Made Themes:** classic, kids, plain-frame and modern geometric frame themes (pastel rainbow, cloud bubble, holographic geometry, Bauhaus, origami, checker, neon grid, modern arch, confetti dots and geometric triangles).
+- **Name-Tag Sticker Packs:** 4 packs (School Kids & Owl, Frog & Owl Study, Study Kids, Safari Animals), each with 12 different original characters and 12 frame colours. Selecting a pack fills every label with a different character and frame colour; frame thickness and character size are adjustable.
 - **Multi-Subject Batch Mode:** Generate an entire A4 sheet with a **different subject on every label** in one click (pre-filled Sinhala & English Sri Lankan subject lists included).
 - **Exact A4 Print Studio:** Grid presets for `6`, `8`, `10`, `12`, or `15` labels per A4 sheet (Portrait or Landscape), custom rows/columns/margins/gaps in `mm`, and optional dashed cut marks.
 - **High-Resolution Export:**

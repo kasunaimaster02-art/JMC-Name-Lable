@@ -309,6 +309,7 @@
       text: { x: 0, y: 0, w: 100 },
       bg: { zoom: 100, x: 50, y: 50 },
       pack: [],
+      frameColors: [],
       frameW: 100,
       frameH: 100,
       labelWcm: 9,
@@ -1329,7 +1330,7 @@
 
     const borderCss = state.borderStyle === 'none' || state.borderStyle === 'double' || Number(state.borderWidth) <= 0
       ? 'none'
-      : `${state.borderWidth}px ${state.borderStyle} ${state.borderColor}`;
+      : `${state.borderWidth}px ${state.borderStyle} ${(state.frameColors && state.frameColors.length ? state.frameColors[artIndex % state.frameColors.length] : state.borderColor)}`;
 
     const headerHtml = state.showHeader ? `
       <div class="bl-header" style="background:${state.primaryColor}; color:${bannerText};">
@@ -1581,6 +1582,24 @@
         if (theme.lines && state.radius < 6) state.radius = 16;
         state.borderColor = theme.borderColor;
         state.photoBorderColor = theme.photoBorder;
+        state.frameColors = theme.frameColors ? [...theme.frameColors] : [];
+        if (theme.pack && window.JMC_PACKS && window.JMC_PACKS[theme.pack]) {
+          startPictureMode();
+          clearArtAdjust();
+          state.pack = [...window.JMC_PACKS[theme.pack]];
+          state.viewMode = 'sheet';
+          state.showHeader = false;
+          state.layout = 'card';
+          state.showPhoto = false;
+          state.cardOpacity = 0;
+          state.borderStyle = 'solid';
+          state.borderWidth = 4;
+          state.radius = 18;
+          state.art.size = 72;
+          state.art.x = 82;
+          state.art.y = 58;
+          state.text = { ...state.text, w: 68 };
+        }
         syncControlsFromState();
         renderThemeGallery();
         renderPreview();
@@ -2305,7 +2324,7 @@
     const boxH = (h * frameSize().h) / 100;
     if (state.borderStyle !== 'none' && state.borderStyle !== 'double' && bw > 0) {
       ctx.save();
-      ctx.strokeStyle = state.borderColor;
+      ctx.strokeStyle = state.frameColors && state.frameColors.length ? state.frameColors[(assets.index || 0) % state.frameColors.length] : state.borderColor;
       ctx.lineWidth = bw;
       if (state.borderStyle === 'dashed') {
         ctx.setLineDash([bw * 3.5, bw * 2.5]);
@@ -3029,6 +3048,11 @@
       packSize.value = state.art.size;
       document.getElementById('packSizeVal').textContent = `${Math.round(state.art.size)}%`;
     }
+    const frameThick = document.getElementById('rangeFrameThick');
+    if (frameThick) {
+      frameThick.value = state.borderWidth;
+      document.getElementById('frameThickVal').textContent = `${state.borderWidth}`;
+    }
     document.getElementById('artName').textContent = state.pack.length ? `පින්තූර ${state.pack.length}ක් · ලේබල් ${state.cols * state.rows} (එකකට එකක්)` : state.art.name || 'පින්තූරයක් නැත';
     updateTouch();
     syncTextControls();
@@ -3052,10 +3076,50 @@
 
   function bindPack() {
     document.getElementById('btnAnimalPack').addEventListener('click', () => usePack([...window.JMC_PACKS.animals]));
+    const packGrid = document.getElementById('packGrid');
+    if (packGrid && window.JMC_PACK_LIST) {
+      packGrid.innerHTML = window.JMC_PACK_LIST.map((pack) => `
+        <button type="button" class="pack-card" data-pack="${pack.id}">
+          <img src="${resolveAsset(pack.thumb)}" alt="" />
+          <span>${escapeHtml(state.lang === 'si' ? pack.nameSi : pack.nameEn)}</span>
+          <small>රූප 12</small>
+        </button>`).join('');
+      packGrid.querySelectorAll('[data-pack]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const theme = JMC_THEMES.find((x) => x.pack === btn.dataset.pack);
+          if (theme) {
+            state.themeId = theme.id;
+            state.frameColors = [...theme.frameColors];
+            state.borderColor = theme.borderColor;
+            state.primaryColor = theme.primary;
+            state.accentColor = theme.accent;
+            state.showHeader = false;
+            state.layout = 'card';
+            state.borderStyle = 'solid';
+            state.borderWidth = 4;
+            state.radius = 18;
+            state.art.size = 72;
+            state.art.x = 82;
+            state.art.y = 58;
+            state.text = { ...state.text, w: 68 };
+          }
+          usePack([...window.JMC_PACKS[btn.dataset.pack]]);
+        });
+      });
+    }
     const packSize = document.getElementById('rangePackSize');
     if (packSize) {
       packSize.addEventListener('input', (e) => {
         state.art.size = Number(e.target.value);
+        syncArtControls();
+        renderPreview();
+      });
+    }
+    const frameThick = document.getElementById('rangeFrameThick');
+    if (frameThick) {
+      frameThick.addEventListener('input', (e) => {
+        state.borderWidth = Number(e.target.value);
+        state.borderStyle = 'solid';
         syncArtControls();
         renderPreview();
       });

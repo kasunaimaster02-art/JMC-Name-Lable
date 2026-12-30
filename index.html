@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Abhaya+Libre:wght@500;700;800&family=Fredoka:wght@500;600;700&family=Gemunu+Libre:wght@500;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800&family=Poppins:wght@500;600;700;800&family=Maname&family=Noto+Serif+Sinhala:wght@400;600;700;800&family=Yaldevi:wght@400;500;600;700&family=Stick+No+Bills:wght@400;500;600;700;800&family=Tinos:wght@400;700&family=Arimo:wght@400;700&family=Carlito:wght@400;700&family=Gelasio:wght@400;700&family=Playfair+Display:wght@400;700&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=39" />
+  <link rel="stylesheet" href="style.css?v=40" />
   <style id="dynamicPageRule">@page { size: A4 portrait; margin: 0; }</style>
 </head>
 <body>
@@ -273,6 +273,8 @@
               <label class="btn btn-sm">පින්තූර කිහිපයක් (ලේබලයකට එකක්)<input type="file" id="inputPackFiles" accept="image/*" multiple hidden /></label>
               <button type="button" class="btn btn-sm" id="btnAnimalPack">සත්තු sticker 10</button>
             </div>
+            <p class="hint-text"><strong>Name tag sticker packs:</strong> pack එකක් තේරුවම frame එකයි, label එකකට එක වෙනස් රූපයයි auto වැටෙනවා. විස්තර ටික type කරන්න විතරයි ඕනි.</p>
+            <div class="pack-grid" id="packGrid"></div>
             <div class="image-preview-strip">
               <div class="meta"><strong id="artName"></strong></div>
               <button type="button" class="btn btn-sm btn-danger" id="btnRemoveArt">ඉවත්</button>
@@ -489,7 +491,12 @@
             <div class="field full" style="margin-top:12px;">
               <label>Sticker / photo ප්‍රමාණය <span class="field-value-badge" id="packSizeVal">100%</span></label>
               <input type="range" id="rangePackSize" min="20" max="200" step="2" />
-              <p class="hint-text">මේ slider එකෙන් sticker/photo එක ලොකු/පොඩි කරන්න පුළුවන්.</p>
+              <p class="hint-text">මේ slider එකෙන් රූපය ලොකු/පොඩි කරන්න පුළුවන්.</p>
+            </div>
+            <div class="field full">
+              <label>රාමුවේ ඝනකම <span class="field-value-badge" id="frameThickVal">2</span></label>
+              <input type="range" id="rangeFrameThick" min="0" max="12" step="0.5" />
+              <p class="hint-text">මේ slider එකෙන් label රාමුවේ ඝනකම අඩු වැඩි කරන්න පුළුවන්.</p>
             </div>
             <div class="field-grid" style="margin-top:12px;">
               <div class="field full">
@@ -507,7 +514,7 @@
               </div>
               <div class="field full">
                 <label><span data-i18n="lblBorderThick">ඝනකම</span> <span class="field-value-badge" id="valBorderWidth">2</span></label>
-                <input type="range" id="rangeBorderWidth" min="0" max="6" step="0.5" />
+                <input type="range" id="rangeBorderWidth" min="0" max="12" step="0.5" />
               </div>
             </div>
             <div class="color-row">
@@ -752,7 +759,7 @@
           <button type="button" id="dragArtBtn">රූපය</button>
           <button type="button" id="dragTextBtn">විස්තර</button>
         </div>
-        <small class="app-version">v39</small>
+        <small class="app-version">v40</small>
       </div>
 
       <div class="stage-scroll" id="stageScroll">
@@ -778,14 +785,15 @@
 
   <!-- jsPDF for direct client-side print-ready PDF export (falls back cleanly to browser print) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-  <script src="assets-bundle.js?v=39"></script>
-  <script src="templates.js?v=39"></script>
-  <script src="legacy-font.js?v=39"></script>
-  <script src="themes-kids.js?v=39"></script>
-  <script src="themes-classic.js?v=39"></script>
-  <script src="themes-packs.js?v=39"></script>
-  <script src="app.js?v=39"></script>
-  <script src="pwa.js?v=39"></script>
+  <script src="assets-bundle.js?v=40"></script>
+  <script src="templates.js?v=40"></script>
+  <script src="legacy-font.js?v=40"></script>
+  <script src="themes-kids.js?v=40"></script>
+  <script src="themes-classic.js?v=40"></script>
+  <script src="themes-packs.js?v=40"></script>
+  <script src="themes-name-tags.js?v=40"></script>
+  <script src="app.js?v=40"></script>
+  <script src="pwa.js?v=40"></script>
   <button type="button" id="btnUndo" class="undo-btn no-print" disabled title="Ctrl+Z">↶ Undo</button>
 </body>
 </html>
