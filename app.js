@@ -1360,9 +1360,38 @@
   // ==================== RENDER PREVIEW STAGE ====================
   // Draw at most once per screen frame, so dragging a slider stays smooth.
   let renderFrame = 0;
+  let typingTimer = 0;
+  const isTypingBox = (el) => !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && el.type === 'text'));
+
   function renderPreview() {
     syncEnglishHints();
-    if (!renderFrame) renderFrame = requestAnimationFrame(renderNow);
+    clearTimeout(typingTimer);
+    typingTimer = 0;
+    // Redrawing every label takes a while, so while someone types it waits for a short pause.
+    if (isTypingBox(document.activeElement)) {
+      typingTimer = setTimeout(() => { typingTimer = 0; renderNow(); }, 350);
+    } else if (!renderFrame) renderFrame = requestAnimationFrame(renderNow);
+  }
+
+  // Leaving a box shows the change straight away.
+  function bindTyping() {
+    document.addEventListener('focusout', (e) => {
+      if (!typingTimer || !isTypingBox(e.target)) return;
+      clearTimeout(typingTimer);
+      typingTimer = 0;
+      renderNow();
+    });
+    // Sinhala joins such as ක්‍ර hold an invisible character. Backspace on it looked like nothing
+    // happened, so it now goes together with the ් before it.
+    document.addEventListener('keydown', (e) => {
+      const box = e.target;
+      if (e.key !== 'Backspace' || e.isComposing || !isTypingBox(box)) return;
+      const at = box.selectionStart;
+      if (at !== box.selectionEnd || at < 2 || box.value[at - 1] !== '\u200d') return;
+      e.preventDefault();
+      box.setRangeText('', at - 2, at, 'end');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
   }
 
   function renderNow(event) {
@@ -3232,6 +3261,7 @@
     bindEvents();
     bindCustomFonts();
     bindInk();
+    bindTyping();
     renderPreview();
     requestAnimationFrame(fitZoom);
   }
