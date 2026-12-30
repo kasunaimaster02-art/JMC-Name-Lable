@@ -1581,6 +1581,13 @@
         if (theme.lines && state.radius < 6) state.radius = 16;
         state.borderColor = theme.borderColor;
         state.photoBorderColor = theme.photoBorder;
+        if (theme.pack && window.JMC_PACKS && window.JMC_PACKS[theme.pack]) {
+          startPictureMode();
+          clearArtAdjust();
+          state.pack = [...window.JMC_PACKS[theme.pack]];
+          state.viewMode = 'sheet';
+          state.cardOpacity = 0;
+        }
         syncControlsFromState();
         renderThemeGallery();
         renderPreview();
@@ -3024,6 +3031,11 @@
       document.getElementById(`artVal_${k}`).textContent = `${Math.round(shown[k])}${k === 'line' || k === 'cut' ? '' : '%'}`;
     });
     document.getElementById('art_lineColor').value = state.art.lineColor || '#1e293b';
+    const packSize = document.getElementById('rangePackSize');
+    if (packSize) {
+      packSize.value = state.art.size;
+      document.getElementById('packSizeVal').textContent = `${Math.round(state.art.size)}%`;
+    }
     document.getElementById('artName').textContent = state.pack.length ? `පින්තූර ${state.pack.length}ක් · ලේබල් ${state.cols * state.rows} (එකකට එකක්)` : state.art.name || 'පින්තූරයක් නැත';
     updateTouch();
     syncTextControls();
@@ -3047,6 +3059,26 @@
 
   function bindPack() {
     document.getElementById('btnAnimalPack').addEventListener('click', () => usePack([...window.JMC_PACKS.animals]));
+    const packGrid = document.getElementById('packGrid');
+    if (packGrid && window.JMC_PACK_LIST) {
+      packGrid.innerHTML = window.JMC_PACK_LIST.map((pack) => `
+        <button type="button" class="pack-card" data-pack="${pack.id}">
+          <img src="${resolveAsset(pack.thumb)}" alt="" />
+          <span>${escapeHtml(state.lang === 'si' ? pack.nameSi : pack.nameEn)}</span>
+          <small>sticker 10</small>
+        </button>`).join('');
+      packGrid.querySelectorAll('[data-pack]').forEach((btn) => {
+        btn.addEventListener('click', () => usePack([...window.JMC_PACKS[btn.dataset.pack]]));
+      });
+    }
+    const packSize = document.getElementById('rangePackSize');
+    if (packSize) {
+      packSize.addEventListener('input', (e) => {
+        state.art.size = Number(e.target.value);
+        syncArtControls();
+        renderPreview();
+      });
+    }
     document.getElementById('inputPackFiles').addEventListener('change', (e) => {
       loadPack([...e.target.files]);
       e.target.value = '';
