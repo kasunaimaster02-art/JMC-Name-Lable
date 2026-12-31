@@ -26,9 +26,6 @@
       lblYearBadge: 'වර්ෂය / ලාංඡනය',
       lblShowHeader: 'ඉහළ ශීර්ෂ තීරුව පෙන්වන්න',
       optShow: 'පෙන්වන්න',
-      quickPhotoTitle: 'ළමයාගේ ඡායාරූපය',
-      btnUploadPhoto: 'පින්තූරයක් දාන්න',
-      btnAdjustPhoto: 'සකසන්න',
       secStudent: 'ශිෂ්‍ය තොරතුරු',
       fldName: 'නම',
       fldSchool: 'පාසල',
@@ -143,9 +140,6 @@
       lblYearBadge: 'Year / Badge',
       lblShowHeader: 'Show Top Banner',
       optShow: 'Visible',
-      quickPhotoTitle: 'Student Photo',
-      btnUploadPhoto: 'Upload Photo',
-      btnAdjustPhoto: 'Adjust',
       secStudent: 'Student Details',
       fldName: 'Name',
       fldSchool: 'School',
@@ -357,7 +351,21 @@
     return s;
   }
 
-  let state = updateWording(loadState());
+  // v46: the quick photo card was removed; clear a photo added through it once,
+  // before updateWording can move it into the free art layer.
+  let state = loadState();
+  try {
+    if (!localStorage.getItem('jmc_v46_photo_removed')) {
+      if (String(state.photoSrc).startsWith('data:')) {
+        Object.assign(state, { photoSrc: 'assets/sample-student.svg', photoName: 'Sample Student', showPhoto: false });
+      }
+      if (state.art && String(state.art.src).startsWith('data:')) {
+        state.art = { ...state.art, src: '', name: '' };
+      }
+      localStorage.setItem('jmc_v46_photo_removed', '1');
+    }
+  } catch {}
+  state = updateWording(state);
   const imageCache = new Map();
 
   // ==================== UTILITIES ====================
@@ -1722,11 +1730,6 @@
     document.getElementById('toggleShowHeader').checked = !!state.showHeader;
     const hfw = document.getElementById('headerFieldsWrap');
     if (hfw) hfw.style.display = state.showHeader ? 'grid' : 'none';
-    const qpt = document.getElementById('quickPhotoThumb');
-    if (qpt) {
-      qpt.src = state.photoSrc ? resolveAsset(state.photoSrc) : resolveAsset('assets/sample-student.svg');
-      qpt.style.opacity = state.showPhoto && state.photoSrc ? '1' : '0.4';
-    }
     document.getElementById('inputName').value = state.fieldsData.name;
     document.getElementById('inputSchool').value = state.fieldsData.school;
     document.getElementById('inputGrade').value = state.fieldsData.grade;
@@ -2597,20 +2600,6 @@
       if (hfw) hfw.style.display = state.showHeader ? 'grid' : 'none';
       renderPreview();
     });
-
-    const quickUp = document.getElementById('btnQuickPhotoUpload');
-    if (quickUp) {
-      quickUp.addEventListener('click', () => {
-        document.getElementById('inputPhotoFile').click();
-      });
-    }
-    const quickMore = document.getElementById('btnQuickPhotoMore');
-    if (quickMore) {
-      quickMore.addEventListener('click', () => {
-        const imgTab = document.querySelector('.tab-btn[data-tab="images"]');
-        if (imgTab) imgTab.click();
-      });
-    }
 
     // Student fields
     const fieldMap = {

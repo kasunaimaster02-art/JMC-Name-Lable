@@ -1367,33 +1367,3 @@ input.badge-input { width: 80px !important; flex: 0 0 auto; font-size: 16px; fon
 .pack-card small{opacity:.7;font-size:.72rem}
 
 /* Quick Student Photo Card */
-.quick-photo-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--brand-soft);
-  border: 1.5px solid #bfdbfe;
-  border-radius: var(--radius-md);
-  padding: 11px 12px;
-}
-.quick-photo-card img {
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2.5px solid #ffffff;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
-  background: #e2e8f0;
-  flex-shrink: 0;
-}
-.quick-photo-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.quick-photo-info strong {
-  font-size: 12.5px;
-  color: #1e3a8a;
-}

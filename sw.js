@@ -1,7 +1,7 @@
 /* Offline support. Own files: network first (updates show at once), cache when offline. */
-const CACHE = 'jmc-labels-v45';
-const CORE = ['./', 'style.css?v=45', 'assets-bundle.js?v=45', 'templates.js?v=45', 'legacy-font.js?v=45', '4u-amantha.ttf?v=45', 'priyangani.ttf?v=45', 'amarabandu.ttf?v=45', 'parasathu.ttf?v=45', 'apura.ttf?v=45', 'upeksha.ttf?v=45', 'themes-kids.js?v=45', 'themes-classic.js?v=45', 'themes-packs.js?v=45', 'themes-name-tags.js?v=45', 'themes-cartoon.js?v=45',
-  'app.js?v=45', 'pwa.js?v=45', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'greeting-2027.jpg'];
+const CACHE = 'jmc-labels-v46';
+const CORE = ['./', 'style.css?v=46', 'assets-bundle.js?v=46', 'templates.js?v=46', 'legacy-font.js?v=46', '4u-amantha.ttf?v=46', 'priyangani.ttf?v=46', 'amarabandu.ttf?v=46', 'parasathu.ttf?v=46', 'apura.ttf?v=46', 'upeksha.ttf?v=46', 'themes-kids.js?v=46', 'themes-classic.js?v=46', 'themes-packs.js?v=46', 'themes-name-tags.js?v=46', 'themes-cartoon.js?v=46',
+  'app.js?v=46', 'pwa.js?v=46', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'greeting-2027.jpg'];
 const PDF_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 const CDN = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
