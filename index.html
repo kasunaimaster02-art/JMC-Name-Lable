@@ -12,8 +12,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Abhaya+Libre:wght@500;700;800&family=Fredoka:wght@500;600;700&family=Gemunu+Libre:wght@500;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800&family=Poppins:wght@500;600;700;800&family=Maname&family=Noto+Serif+Sinhala:wght@400;600;700;800&family=Yaldevi:wght@400;500;600;700&family=Stick+No+Bills:wght@400;500;600;700;800&family=Tinos:wght@400;700&family=Arimo:wght@400;700&family=Carlito:wght@400;700&family=Gelasio:wght@400;700&family=Playfair+Display:wght@400;700&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=40" />
+  <link rel="stylesheet" href="style.css?v=41" />
   <style id="dynamicPageRule">@page { size: A4 portrait; margin: 0; }</style>
+<style>
+#greetingOverlay{position:fixed;inset:0;z-index:400;background:rgba(5,8,25,.88);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
+#greetingOverlay[hidden]{display:none}
+#greetingOverlay .g-wrap{position:relative;animation:gPop .45s ease both}
+#greetingOverlay img{display:block;width:auto;height:auto;width:min(94vw,61dvh,540px);max-height:92dvh;border-radius:22px;box-shadow:0 30px 90px rgba(0,0,0,.65)}
+#greetingClose{position:absolute;top:12px;right:12px;width:46px;height:46px;border:none;border-radius:50%;background:rgba(10,10,30,.62);color:#fff;font-size:21px;cursor:pointer;z-index:2;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+@keyframes gPop{from{opacity:0;transform:scale(.92) translateY(14px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@media print{#greetingOverlay{display:none !important}}
+</style>
 </head>
 <body>
   <!-- ==================== TOP STUDIO BAR ==================== -->
@@ -759,7 +768,7 @@
           <button type="button" id="dragArtBtn">රූපය</button>
           <button type="button" id="dragTextBtn">විස්තර</button>
         </div>
-        <small class="app-version">v40</small>
+        <small class="app-version">v41</small>
       </div>
 
       <div class="stage-scroll" id="stageScroll">
@@ -785,15 +794,37 @@
 
   <!-- jsPDF for direct client-side print-ready PDF export (falls back cleanly to browser print) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-  <script src="assets-bundle.js?v=40"></script>
-  <script src="templates.js?v=40"></script>
-  <script src="legacy-font.js?v=40"></script>
-  <script src="themes-kids.js?v=40"></script>
-  <script src="themes-classic.js?v=40"></script>
-  <script src="themes-packs.js?v=40"></script>
-  <script src="themes-name-tags.js?v=40"></script>
-  <script src="app.js?v=40"></script>
-  <script src="pwa.js?v=40"></script>
+  <script src="assets-bundle.js?v=41"></script>
+  <script src="templates.js?v=41"></script>
+  <script src="legacy-font.js?v=41"></script>
+  <script src="themes-kids.js?v=41"></script>
+  <script src="themes-classic.js?v=41"></script>
+  <script src="themes-packs.js?v=41"></script>
+  <script src="themes-name-tags.js?v=41"></script>
+  <script src="app.js?v=41"></script>
+  <script src="pwa.js?v=41"></script>
   <button type="button" id="btnUndo" class="undo-btn no-print" disabled title="Ctrl+Z">↶ Undo</button>
+
+<div id="greetingOverlay" hidden role="dialog" aria-label="Happy New Year 2027 greeting">
+  <div class="g-wrap">
+    <button type="button" id="greetingClose" aria-label="වහන්න">✕</button>
+    <img src="greeting-2027.jpg" alt="Happy New Year 2027 — This greeting is shared by Kasun Madhushanka">
+  </div>
+</div>
+<script>
+/* Kasun's New Year greeting: every entry on 1 January 2027 only */
+(function(){
+  var overlay = document.querySelector("#greetingOverlay");
+  if(!overlay) return;
+  var now = new Date();
+  var preview = new URLSearchParams(location.search).get("greeting") === "preview";
+  var isGreetingDay = now.getFullYear() === 2027 && now.getMonth() === 0 && now.getDate() === 1;
+  function close(){ overlay.hidden = true; document.body.style.overflow = ""; }
+  document.querySelector("#greetingClose").addEventListener("click", close);
+  overlay.addEventListener("click", function(e){ if(e.target === overlay) close(); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !overlay.hidden) close(); });
+  if(isGreetingDay || preview){ overlay.hidden = false; document.body.style.overflow = "hidden"; }
+})();
+</script>
 </body>
 </html>
