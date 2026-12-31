@@ -1525,6 +1525,7 @@
     document.getElementById('langSiBtn').classList.toggle('active', state.lang === 'si');
     document.getElementById('langEnBtn').classList.toggle('active', state.lang === 'en');
     renderThemeGallery();
+    renderPackCards();
     populateGridPresets();
     renderPresetsList();
   }
@@ -3074,8 +3075,7 @@
     fitZoom();
   }
 
-  function bindPack() {
-    document.getElementById('btnAnimalPack').addEventListener('click', () => usePack([...window.JMC_PACKS.animals]));
+  function renderPackCards() {
     const packGrid = document.getElementById('packGrid');
     if (packGrid && window.JMC_PACK_LIST) {
       packGrid.innerHTML = window.JMC_PACK_LIST.map((pack) => `
@@ -3107,6 +3107,11 @@
         });
       });
     }
+  }
+
+  function bindPack() {
+    document.getElementById('btnAnimalPack').addEventListener('click', () => usePack([...window.JMC_PACKS.animals]));
+    renderPackCards();
     const packSize = document.getElementById('rangePackSize');
     if (packSize) {
       packSize.addEventListener('input', (e) => {
