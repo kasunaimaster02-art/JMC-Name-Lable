@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Abhaya+Libre:wght@500;700;800&family=Fredoka:wght@500;600;700&family=Gemunu+Libre:wght@500;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800&family=Poppins:wght@500;600;700;800&family=Maname&family=Noto+Serif+Sinhala:wght@400;600;700;800&family=Yaldevi:wght@400;500;600;700&family=Stick+No+Bills:wght@400;500;600;700;800&family=Tinos:wght@400;700&family=Arimo:wght@400;700&family=Carlito:wght@400;700&family=Gelasio:wght@400;700&family=Playfair+Display:wght@400;700&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=41" />
+  <link rel="stylesheet" href="style.css?v=42" />
   <style id="dynamicPageRule">@page { size: A4 portrait; margin: 0; }</style>
 <style>
 #greetingOverlay{position:fixed;inset:0;z-index:400;background:rgba(5,8,25,.88);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
@@ -768,7 +768,7 @@
           <button type="button" id="dragArtBtn">රූපය</button>
           <button type="button" id="dragTextBtn">විස්තර</button>
         </div>
-        <small class="app-version">v41</small>
+        <small class="app-version">v42</small>
       </div>
 
       <div class="stage-scroll" id="stageScroll">
@@ -794,15 +794,15 @@
 
   <!-- jsPDF for direct client-side print-ready PDF export (falls back cleanly to browser print) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-  <script src="assets-bundle.js?v=41"></script>
-  <script src="templates.js?v=41"></script>
-  <script src="legacy-font.js?v=41"></script>
-  <script src="themes-kids.js?v=41"></script>
-  <script src="themes-classic.js?v=41"></script>
-  <script src="themes-packs.js?v=41"></script>
-  <script src="themes-name-tags.js?v=41"></script>
-  <script src="app.js?v=41"></script>
-  <script src="pwa.js?v=41"></script>
+  <script src="assets-bundle.js?v=42"></script>
+  <script src="templates.js?v=42"></script>
+  <script src="legacy-font.js?v=42"></script>
+  <script src="themes-kids.js?v=42"></script>
+  <script src="themes-classic.js?v=42"></script>
+  <script src="themes-packs.js?v=42"></script>
+  <script src="themes-name-tags.js?v=42"></script>
+  <script src="app.js?v=42"></script>
+  <script src="pwa.js?v=42"></script>
   <button type="button" id="btnUndo" class="undo-btn no-print" disabled title="Ctrl+Z">↶ Undo</button>
 
 <div id="greetingOverlay" hidden role="dialog" aria-label="Happy New Year 2027 greeting">
@@ -812,18 +812,38 @@
   </div>
 </div>
 <script>
-/* Kasun's New Year greeting: every entry on 1 January 2027 only */
+/* Kasun's New Year greeting: every entry on 1 January 2027 only.
+   Also checks when an installed app is resumed (no page reload) and at midnight. */
 (function(){
   var overlay = document.querySelector("#greetingOverlay");
   if(!overlay) return;
-  var now = new Date();
   var preview = new URLSearchParams(location.search).get("greeting") === "preview";
-  var isGreetingDay = now.getFullYear() === 2027 && now.getMonth() === 0 && now.getDate() === 1;
-  function close(){ overlay.hidden = true; document.body.style.overflow = ""; }
+  var dismissed = false;
+  var wasGreetingDay = false;
+  function isGreetingDay(){
+    var now = new Date();
+    return now.getFullYear() === 2027 && now.getMonth() === 0 && now.getDate() === 1;
+  }
+  function show(){ overlay.hidden = false; document.body.style.overflow = "hidden"; }
+  function close(){ overlay.hidden = true; document.body.style.overflow = ""; dismissed = true; }
+  function check(entry){
+    var today = isGreetingDay();
+    if(preview){ if(entry && !dismissed) show(); return; }
+    if(today && (entry || !wasGreetingDay) && !dismissed) show();
+    if(!today && !overlay.hidden) close();
+    wasGreetingDay = today;
+  }
   document.querySelector("#greetingClose").addEventListener("click", close);
   overlay.addEventListener("click", function(e){ if(e.target === overlay) close(); });
   document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !overlay.hidden) close(); });
-  if(isGreetingDay || preview){ overlay.hidden = false; document.body.style.overflow = "hidden"; }
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "hidden"){ dismissed = false; }
+    else { check(true); }
+  });
+  window.addEventListener("pageshow", function(){ check(true); });
+  window.addEventListener("focus", function(){ check(false); });
+  setInterval(function(){ check(false); }, 30000);
+  check(true);
 })();
 </script>
 </body>
