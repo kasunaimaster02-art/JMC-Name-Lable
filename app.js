@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'jmc_book_label_state_v1';
+  const STORAGE_KEY = 'jmc_book_label_state_v2';
   const PRESETS_KEY = 'jmc_book_label_presets_v1';
   const CURRENT_YEAR = String(new Date().getFullYear());
 
@@ -21,11 +21,14 @@
       tabImages: 'පින්තූර',
       tabDesign: 'විලාසය',
       tabSheet: 'මුද්‍රණය',
-      secHeader: 'ලේබල් ශීර්ෂය',
+      secHeader: 'අමතර ශීර්ෂ තීරුව (Optional)',
       lblHeaderTitle: 'මාතෘකාව / පාසල් නම',
       lblYearBadge: 'වර්ෂය / ලාංඡනය',
-      lblShowHeader: 'ශීර්ෂය පෙන්වන්න',
+      lblShowHeader: 'ඉහළ ශීර්ෂ තීරුව පෙන්වන්න',
       optShow: 'පෙන්වන්න',
+      quickPhotoTitle: 'ළමයාගේ ඡායාරූපය',
+      btnUploadPhoto: 'පින්තූරයක් දාන්න',
+      btnAdjustPhoto: 'සකසන්න',
       secStudent: 'ශිෂ්‍ය තොරතුරු',
       fldName: 'නම',
       fldSchool: 'පාසල',
@@ -135,11 +138,14 @@
       tabImages: 'Images',
       tabDesign: 'Design',
       tabSheet: 'Print',
-      secHeader: 'Label Header',
+      secHeader: 'Optional Top Banner',
       lblHeaderTitle: 'Title / School Heading',
       lblYearBadge: 'Year / Badge',
-      lblShowHeader: 'Show Header',
+      lblShowHeader: 'Show Top Banner',
       optShow: 'Visible',
+      quickPhotoTitle: 'Student Photo',
+      btnUploadPhoto: 'Upload Photo',
+      btnAdjustPhoto: 'Adjust',
       secStudent: 'Student Details',
       fldName: 'Name',
       fldSchool: 'School',
@@ -247,8 +253,8 @@
       lang: 'si',
       viewMode: 'sheet',
       zoom: 0.72,
-      // Header
-      showHeader: true,
+      // Header (off by default for a clean photo-first label)
+      showHeader: false,
       headerTitle: 'පොත් ලේබලය',
       yearBadge: CURRENT_YEAR,
       // Fields
@@ -278,12 +284,12 @@
       photoSrc: 'assets/sample-student.svg',
       photoName: 'Sample Student',
       photoShape: 'circle',
-      photoSize: 56,
+      photoSize: 66,
       photoZoom: 100,
       photoX: 0,
       photoY: 0,
       photoBorderColor: theme.photoBorder,
-      photoBorderWidth: 3,
+      photoBorderWidth: 4,
       showCrest: true,
       crestSrc: 'assets/sample-crest.svg',
       crestName: 'Sample Crest',
@@ -1531,7 +1537,7 @@
   }
 
   const readFavs = () => readList('jmc_favs');
-  const themeGroup = (id) => (id.startsWith('frame-') ? 'frame' : id.startsWith('kids-') ? 'kids' : 'classic');
+  const themeGroup = (id) => (id.startsWith('cartoon-') ? 'cartoon' : id.startsWith('frame-') ? 'frame' : id.startsWith('kids-') ? 'kids' : 'classic');
   let shownGroup = '';
 
   function renderThemeGallery() {
@@ -1714,6 +1720,13 @@
     document.getElementById('inputHeaderTitle').value = state.headerTitle;
     document.getElementById('inputYearBadge').value = state.yearBadge;
     document.getElementById('toggleShowHeader').checked = !!state.showHeader;
+    const hfw = document.getElementById('headerFieldsWrap');
+    if (hfw) hfw.style.display = state.showHeader ? 'grid' : 'none';
+    const qpt = document.getElementById('quickPhotoThumb');
+    if (qpt) {
+      qpt.src = state.photoSrc ? resolveAsset(state.photoSrc) : resolveAsset('assets/sample-student.svg');
+      qpt.style.opacity = state.showPhoto && state.photoSrc ? '1' : '0.4';
+    }
     document.getElementById('inputName').value = state.fieldsData.name;
     document.getElementById('inputSchool').value = state.fieldsData.school;
     document.getElementById('inputGrade').value = state.fieldsData.grade;
@@ -2580,8 +2593,24 @@
     });
     document.getElementById('toggleShowHeader').addEventListener('change', (e) => {
       state.showHeader = e.target.checked;
+      const hfw = document.getElementById('headerFieldsWrap');
+      if (hfw) hfw.style.display = state.showHeader ? 'grid' : 'none';
       renderPreview();
     });
+
+    const quickUp = document.getElementById('btnQuickPhotoUpload');
+    if (quickUp) {
+      quickUp.addEventListener('click', () => {
+        document.getElementById('inputPhotoFile').click();
+      });
+    }
+    const quickMore = document.getElementById('btnQuickPhotoMore');
+    if (quickMore) {
+      quickMore.addEventListener('click', () => {
+        const imgTab = document.querySelector('.tab-btn[data-tab="images"]');
+        if (imgTab) imgTab.click();
+      });
+    }
 
     // Student fields
     const fieldMap = {

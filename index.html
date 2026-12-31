@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Abhaya+Libre:wght@500;700;800&family=Fredoka:wght@500;600;700&family=Gemunu+Libre:wght@500;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800&family=Poppins:wght@500;600;700;800&family=Maname&family=Noto+Serif+Sinhala:wght@400;600;700;800&family=Yaldevi:wght@400;500;600;700&family=Stick+No+Bills:wght@400;500;600;700;800&family=Tinos:wght@400;700&family=Arimo:wght@400;700&family=Carlito:wght@400;700&family=Gelasio:wght@400;700&family=Playfair+Display:wght@400;700&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=44" />
+  <link rel="stylesheet" href="style.css?v=45" />
   <style id="dynamicPageRule">@page { size: A4 portrait; margin: 0; }</style>
 <style>
 #greetingOverlay{position:fixed;inset:0;z-index:400;background:rgba(5,8,25,.88);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
@@ -142,23 +142,31 @@
             </details>
           </div>
 
+          <div class="quick-photo-card">
+            <img id="quickPhotoThumb" src="assets/sample-student.svg" alt="Student photo" />
+            <div class="quick-photo-info">
+              <strong data-i18n="quickPhotoTitle">ළමයාගේ ඡායාරූපය</strong>
+              <div class="chip-bar">
+                <button type="button" class="btn btn-primary btn-sm" id="btnQuickPhotoUpload" data-i18n="btnUploadPhoto">පින්තූරයක් දාන්න</button>
+                <button type="button" class="btn btn-sm" id="btnQuickPhotoMore" data-i18n="btnAdjustPhoto">සකසන්න</button>
+              </div>
+            </div>
+          </div>
+
           <div class="section-card">
-            <h2 class="section-title" data-i18n="secHeader">ලේබල් ශීර්ෂය</h2>
-            <div class="field-grid">
+            <h2 class="section-title" data-i18n="secHeader">අමතර ශීර්ෂ තීරුව (Optional)</h2>
+            <label class="toggle-row">
+              <span data-i18n="lblShowHeader">ඉහළ ශීර්ෂ තීරුව පෙන්වන්න</span>
+              <input type="checkbox" id="toggleShowHeader" />
+            </label>
+            <div class="field-grid" id="headerFieldsWrap" style="display:none;">
               <div class="field full">
                 <label for="inputHeaderTitle" data-i18n="lblHeaderTitle">මාතෘකාව / පාසල් නම</label>
                 <input type="text" id="inputHeaderTitle" />
               </div>
-              <div class="field">
+              <div class="field full">
                 <label for="inputYearBadge" data-i18n="lblYearBadge">වර්ෂය / ලාංඡනය</label>
                 <input type="text" id="inputYearBadge" />
-              </div>
-              <div class="field">
-                <label for="toggleShowHeader" data-i18n="lblShowHeader">ශීර්ෂය පෙන්වන්න</label>
-                <label class="toggle-row" style="padding:7px 10px;background:#fff;border:1px solid var(--border-strong);border-radius:8px;">
-                  <span data-i18n="optShow">පෙන්වන්න</span>
-                  <input type="checkbox" id="toggleShowHeader" />
-                </label>
               </div>
             </div>
           </div>
@@ -492,6 +500,7 @@
             </div>
             <div class="segmented theme-groups" id="themeGroups">
               <button type="button" data-group="fav">★ කැමති</button>
+              <button type="button" data-group="cartoon">කාටූන්</button>
               <button type="button" data-group="frame">රාමු</button>
               <button type="button" data-group="kids">ළමා</button>
               <button type="button" data-group="classic">සම්භාව්‍ය</button>
@@ -768,7 +777,7 @@
           <button type="button" id="dragArtBtn">රූපය</button>
           <button type="button" id="dragTextBtn">විස්තර</button>
         </div>
-        <small class="app-version">v44</small>
+        <small class="app-version">v45</small>
       </div>
 
       <div class="stage-scroll" id="stageScroll">
@@ -794,15 +803,16 @@
 
   <!-- jsPDF for direct client-side print-ready PDF export (falls back cleanly to browser print) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-  <script src="assets-bundle.js?v=44"></script>
-  <script src="templates.js?v=44"></script>
-  <script src="legacy-font.js?v=44"></script>
-  <script src="themes-kids.js?v=44"></script>
-  <script src="themes-classic.js?v=44"></script>
-  <script src="themes-packs.js?v=44"></script>
-  <script src="themes-name-tags.js?v=44"></script>
-  <script src="app.js?v=44"></script>
-  <script src="pwa.js?v=44"></script>
+  <script src="assets-bundle.js?v=45"></script>
+  <script src="templates.js?v=45"></script>
+  <script src="legacy-font.js?v=45"></script>
+  <script src="themes-kids.js?v=45"></script>
+  <script src="themes-classic.js?v=45"></script>
+  <script src="themes-packs.js?v=45"></script>
+  <script src="themes-name-tags.js?v=45"></script>
+  <script src="themes-cartoon.js?v=45"></script>
+  <script src="app.js?v=45"></script>
+  <script src="pwa.js?v=45"></script>
   <button type="button" id="btnUndo" class="undo-btn no-print" disabled title="Ctrl+Z">↶ Undo</button>
 
 <div id="greetingOverlay" hidden role="dialog" aria-label="Happy New Year 2027 greeting">

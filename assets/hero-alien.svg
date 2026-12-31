@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 530" width="980" height="530">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ecfdf5"/>
+      <stop offset="52%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f0fdf4"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="100%" stop-color="#16a34a"/>
+    </linearGradient>
+  </defs>
+  <rect width="980" height="530" fill="url(#bg)"/>
+  <!-- Sci-fi hexagon grid corner accents -->
+  <g stroke="#22c55e" stroke-width="2.5" fill="none" opacity="0.22">
+    <polygon points="62,24 88,39 88,69 62,84 36,69 36,39"/>
+    <polygon points="116,24 142,39 142,69 116,84 90,69 90,39"/>
+    <polygon points="89,70 115,85 115,115 89,130 63,115 63,85"/>
+    <polygon points="910,400 936,415 936,445 910,460 884,445 884,415"/>
+    <polygon points="856,432 882,447 882,477 856,492 830,477 830,447"/>
+  </g>
+  <!-- Energy diagonal stripes -->
+  <polygon points="0,0 190,0 120,26 0,26" fill="#0f172a" opacity="0.88"/>
+  <polygon points="198,0 265,0 235,26 168,26" fill="#22c55e" opacity="0.9"/>
+  <polygon points="980,530 780,530 850,504 980,504" fill="#0f172a" opacity="0.88"/>
+  <polygon points="772,530 705,530 735,504 802,504" fill="#22c55e" opacity="0.9"/>
+  <!-- Glowing sci-fi hourglass watch dial (bottom-right) -->
+  <g transform="translate(894 432)">
+    <circle cx="0" cy="0" r="54" fill="#0f172a" stroke="#16a34a" stroke-width="5"/>
+    <circle cx="0" cy="0" r="41" fill="#1e293b" stroke="#4ade80" stroke-width="3"/>
+    <polygon points="-32,-26 32,-26 0,0" fill="url(#glow)"/>
+    <polygon points="-32,26 32,26 0,0" fill="url(#glow)"/>
+    <circle cx="0" cy="0" r="6" fill="#bbf7d0"/>
+    <!-- Watch bezel notches -->
+    <rect x="-8" y="-58" width="16" height="10" rx="3" fill="#4ade80"/>
+    <rect x="-8" y="48" width="16" height="10" rx="3" fill="#4ade80"/>
+    <rect x="-58" y="-8" width="10" height="16" rx="3" fill="#4ade80"/>
+    <rect x="48" y="-8" width="10" height="16" rx="3" fill="#4ade80"/>
+  </g>
+  <!-- Top-right energy number 10 inspired burst -->
+  <g transform="translate(900 84)">
+    <circle cx="0" cy="0" r="36" fill="url(#glow)" stroke="#0f172a" stroke-width="4"/>
+    <circle cx="0" cy="0" r="27" fill="none" stroke="#dcfce7" stroke-width="2" stroke-dasharray="6 4"/>
+    <polygon points="0,-16 5,-5 16,0 5,5 0,16 -5,5 -16,0 -5,-5" fill="#0f172a"/>
+  </g>
+  <rect x="12" y="12" width="956" height="506" rx="18" fill="none" stroke="#16a34a" stroke-width="3.5" opacity="0.72"/>
+</svg>

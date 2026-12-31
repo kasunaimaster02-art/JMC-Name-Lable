@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 530" width="980" height="530">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="50%" stop-color="#fffdf7"/>
+      <stop offset="100%" stop-color="#fef2f2"/>
+    </linearGradient>
+    <linearGradient id="cape" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="980" height="530" fill="url(#bg)"/>
+  <!-- Dramatic midnight & gold curved corner accents -->
+  <path d="M0 0 H210 Q110 42 0 150 Z" fill="url(#cape)" opacity="0.14"/>
+  <path d="M980 530 H760 Q870 480 980 365 Z" fill="url(#cape)" opacity="0.14"/>
+  <!-- Dynamic golden Z-slash flourish top-right -->
+  <g transform="translate(894 92)">
+    <circle cx="0" cy="0" r="46" fill="#0f172a" stroke="#f59e0b" stroke-width="4"/>
+    <path d="M-24 -20 H24 L-22 20 H26" fill="none" stroke="#facc15" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-24 -20 H24 L-22 20 H26" fill="none" stroke="#fef9c3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- Stylish hero hat & mask silhouette bottom-right -->
+  <g transform="translate(888 456)">
+    <!-- Hat brim & crown -->
+    <ellipse cx="0" cy="-16" rx="56" ry="12" fill="#0f172a" stroke="#d97706" stroke-width="2.5"/>
+    <path d="M-28 -18 L-22 -42 H22 L28 -18 Z" fill="#0f172a" stroke="#d97706" stroke-width="2"/>
+    <rect x="-24" y="-26" width="48" height="6" fill="#b91c1c"/>
+    <!-- Eye mask -->
+    <path d="M-38 2 Q0 -8 38 2 L32 22 Q12 20 0 12 Q-12 20 -32 22 Z" fill="#0f172a"/>
+    <ellipse cx="-16" cy="9" rx="7" ry="4" fill="#fef08a"/>
+    <ellipse cx="16" cy="9" rx="7" ry="4" fill="#fef08a"/>
+  </g>
+  <!-- Crossed fencing swords emblem top-left -->
+  <g transform="translate(66 64)" stroke="#b45309" stroke-width="4" stroke-linecap="round">
+    <line x1="-26" y1="-26" x2="26" y2="26"/>
+    <line x1="26" y1="-26" x2="-26" y2="26"/>
+    <circle cx="-18" cy="-18" r="5" fill="#f59e0b" stroke="#0f172a" stroke-width="2"/>
+    <circle cx="18" cy="-18" r="5" fill="#f59e0b" stroke="#0f172a" stroke-width="2"/>
+  </g>
+  <!-- Double ornate border -->
+  <rect x="12" y="12" width="956" height="506" rx="16" fill="none" stroke="#0f172a" stroke-width="4.5" opacity="0.82"/>
+  <rect x="21" y="21" width="938" height="488" rx="11" fill="none" stroke="#d97706" stroke-width="2.2" opacity="0.82"/>
+</svg>
