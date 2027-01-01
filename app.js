@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'jmc_book_label_state_v1';
+  const STORAGE_KEY = 'jmc_book_label_state_v2';
   const PRESETS_KEY = 'jmc_book_label_presets_v1';
   const CURRENT_YEAR = String(new Date().getFullYear());
 
@@ -21,10 +21,10 @@
       tabImages: 'පින්තූර',
       tabDesign: 'විලාසය',
       tabSheet: 'මුද්‍රණය',
-      secHeader: 'ලේබල් ශීර්ෂය',
+      secHeader: 'අමතර ශීර්ෂ තීරුව (Optional)',
       lblHeaderTitle: 'මාතෘකාව / පාසල් නම',
       lblYearBadge: 'වර්ෂය / ලාංඡනය',
-      lblShowHeader: 'ශීර්ෂය පෙන්වන්න',
+      lblShowHeader: 'ඉහළ ශීර්ෂ තීරුව පෙන්වන්න',
       optShow: 'පෙන්වන්න',
       secStudent: 'ශිෂ්‍ය තොරතුරු',
       fldName: 'නම',
@@ -135,10 +135,10 @@
       tabImages: 'Images',
       tabDesign: 'Design',
       tabSheet: 'Print',
-      secHeader: 'Label Header',
+      secHeader: 'Optional Top Banner',
       lblHeaderTitle: 'Title / School Heading',
       lblYearBadge: 'Year / Badge',
-      lblShowHeader: 'Show Header',
+      lblShowHeader: 'Show Top Banner',
       optShow: 'Visible',
       secStudent: 'Student Details',
       fldName: 'Name',
@@ -247,8 +247,8 @@
       lang: 'si',
       viewMode: 'sheet',
       zoom: 0.72,
-      // Header
-      showHeader: true,
+      // Header (off by default for a clean photo-first label)
+      showHeader: false,
       headerTitle: 'පොත් ලේබලය',
       yearBadge: CURRENT_YEAR,
       // Fields
@@ -278,12 +278,12 @@
       photoSrc: 'assets/sample-student.svg',
       photoName: 'Sample Student',
       photoShape: 'circle',
-      photoSize: 56,
+      photoSize: 66,
       photoZoom: 100,
       photoX: 0,
       photoY: 0,
       photoBorderColor: theme.photoBorder,
-      photoBorderWidth: 3,
+      photoBorderWidth: 4,
       showCrest: true,
       crestSrc: 'assets/sample-crest.svg',
       crestName: 'Sample Crest',
@@ -309,6 +309,7 @@
       text: { x: 0, y: 0, w: 100 },
       bg: { zoom: 100, x: 50, y: 50 },
       pack: [],
+      frameColors: [],
       frameW: 100,
       frameH: 100,
       labelWcm: 9,
@@ -350,7 +351,21 @@
     return s;
   }
 
-  let state = updateWording(loadState());
+  // v46: the quick photo card was removed; clear a photo added through it once,
+  // before updateWording can move it into the free art layer.
+  let state = loadState();
+  try {
+    if (!localStorage.getItem('jmc_v46_photo_removed')) {
+      if (String(state.photoSrc).startsWith('data:')) {
+        Object.assign(state, { photoSrc: 'assets/sample-student.svg', photoName: 'Sample Student', showPhoto: false });
+      }
+      if (state.art && String(state.art.src).startsWith('data:')) {
+        state.art = { ...state.art, src: '', name: '' };
+      }
+      localStorage.setItem('jmc_v46_photo_removed', '1');
+    }
+  } catch {}
+  state = updateWording(state);
   const imageCache = new Map();
 
   // ==================== UTILITIES ====================
@@ -1329,7 +1344,7 @@
 
     const borderCss = state.borderStyle === 'none' || state.borderStyle === 'double' || Number(state.borderWidth) <= 0
       ? 'none'
-      : `${state.borderWidth}px ${state.borderStyle} ${state.borderColor}`;
+      : `${state.borderWidth}px ${state.borderStyle} ${(state.frameColors && state.frameColors.length ? state.frameColors[artIndex % state.frameColors.length] : state.borderColor)}`;
 
     const headerHtml = state.showHeader ? `
       <div class="bl-header" style="background:${state.primaryColor}; color:${bannerText};">
@@ -1524,12 +1539,13 @@
     document.getElementById('langSiBtn').classList.toggle('active', state.lang === 'si');
     document.getElementById('langEnBtn').classList.toggle('active', state.lang === 'en');
     renderThemeGallery();
+    renderPackCards();
     populateGridPresets();
     renderPresetsList();
   }
 
   const readFavs = () => readList('jmc_favs');
-  const themeGroup = (id) => (id.startsWith('frame-') ? 'frame' : id.startsWith('kids-') ? 'kids' : 'classic');
+  const themeGroup = (id) => (id.startsWith('cartoon-') ? 'cartoon' : id.startsWith('frame-') ? 'frame' : id.startsWith('kids-') ? 'kids' : 'classic');
   let shownGroup = '';
 
   function renderThemeGallery() {
@@ -1581,6 +1597,24 @@
         if (theme.lines && state.radius < 6) state.radius = 16;
         state.borderColor = theme.borderColor;
         state.photoBorderColor = theme.photoBorder;
+        state.frameColors = theme.frameColors ? [...theme.frameColors] : [];
+        if (theme.pack && window.JMC_PACKS && window.JMC_PACKS[theme.pack]) {
+          startPictureMode();
+          clearArtAdjust();
+          state.pack = [...window.JMC_PACKS[theme.pack]];
+          state.viewMode = 'sheet';
+          state.showHeader = false;
+          state.layout = 'card';
+          state.showPhoto = false;
+          state.cardOpacity = 0;
+          state.borderStyle = 'solid';
+          state.borderWidth = 4;
+          state.radius = 18;
+          state.art.size = 72;
+          state.art.x = 82;
+          state.art.y = 58;
+          state.text = { ...state.text, w: 68 };
+        }
         syncControlsFromState();
         renderThemeGallery();
         renderPreview();
@@ -1694,6 +1728,8 @@
     document.getElementById('inputHeaderTitle').value = state.headerTitle;
     document.getElementById('inputYearBadge').value = state.yearBadge;
     document.getElementById('toggleShowHeader').checked = !!state.showHeader;
+    const hfw = document.getElementById('headerFieldsWrap');
+    if (hfw) hfw.style.display = state.showHeader ? 'grid' : 'none';
     document.getElementById('inputName').value = state.fieldsData.name;
     document.getElementById('inputSchool').value = state.fieldsData.school;
     document.getElementById('inputGrade').value = state.fieldsData.grade;
@@ -2305,7 +2341,7 @@
     const boxH = (h * frameSize().h) / 100;
     if (state.borderStyle !== 'none' && state.borderStyle !== 'double' && bw > 0) {
       ctx.save();
-      ctx.strokeStyle = state.borderColor;
+      ctx.strokeStyle = state.frameColors && state.frameColors.length ? state.frameColors[(assets.index || 0) % state.frameColors.length] : state.borderColor;
       ctx.lineWidth = bw;
       if (state.borderStyle === 'dashed') {
         ctx.setLineDash([bw * 3.5, bw * 2.5]);
@@ -2560,6 +2596,8 @@
     });
     document.getElementById('toggleShowHeader').addEventListener('change', (e) => {
       state.showHeader = e.target.checked;
+      const hfw = document.getElementById('headerFieldsWrap');
+      if (hfw) hfw.style.display = state.showHeader ? 'grid' : 'none';
       renderPreview();
     });
 
@@ -3024,6 +3062,16 @@
       document.getElementById(`artVal_${k}`).textContent = `${Math.round(shown[k])}${k === 'line' || k === 'cut' ? '' : '%'}`;
     });
     document.getElementById('art_lineColor').value = state.art.lineColor || '#1e293b';
+    const packSize = document.getElementById('rangePackSize');
+    if (packSize) {
+      packSize.value = state.art.size;
+      document.getElementById('packSizeVal').textContent = `${Math.round(state.art.size)}%`;
+    }
+    const frameThick = document.getElementById('rangeFrameThick');
+    if (frameThick) {
+      frameThick.value = state.borderWidth;
+      document.getElementById('frameThickVal').textContent = `${state.borderWidth}`;
+    }
     document.getElementById('artName').textContent = state.pack.length ? `පින්තූර ${state.pack.length}ක් · ලේබල් ${state.cols * state.rows} (එකකට එකක්)` : state.art.name || 'පින්තූරයක් නැත';
     updateTouch();
     syncTextControls();
@@ -3045,8 +3093,60 @@
     fitZoom();
   }
 
+  function renderPackCards() {
+    const packGrid = document.getElementById('packGrid');
+    if (packGrid && window.JMC_PACK_LIST) {
+      packGrid.innerHTML = window.JMC_PACK_LIST.map((pack) => `
+        <button type="button" class="pack-card" data-pack="${pack.id}">
+          <img src="${resolveAsset(pack.thumb)}" alt="" />
+          <span>${escapeHtml(state.lang === 'si' ? pack.nameSi : pack.nameEn)}</span>
+          <small>රූප 12</small>
+        </button>`).join('');
+      packGrid.querySelectorAll('[data-pack]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const theme = JMC_THEMES.find((x) => x.pack === btn.dataset.pack);
+          if (theme) {
+            state.themeId = theme.id;
+            state.frameColors = [...theme.frameColors];
+            state.borderColor = theme.borderColor;
+            state.primaryColor = theme.primary;
+            state.accentColor = theme.accent;
+            state.showHeader = false;
+            state.layout = 'card';
+            state.borderStyle = 'solid';
+            state.borderWidth = 4;
+            state.radius = 18;
+            state.art.size = 72;
+            state.art.x = 82;
+            state.art.y = 58;
+            state.text = { ...state.text, w: 68 };
+          }
+          usePack([...window.JMC_PACKS[btn.dataset.pack]]);
+        });
+      });
+    }
+  }
+
   function bindPack() {
     document.getElementById('btnAnimalPack').addEventListener('click', () => usePack([...window.JMC_PACKS.animals]));
+    renderPackCards();
+    const packSize = document.getElementById('rangePackSize');
+    if (packSize) {
+      packSize.addEventListener('input', (e) => {
+        state.art.size = Number(e.target.value);
+        syncArtControls();
+        renderPreview();
+      });
+    }
+    const frameThick = document.getElementById('rangeFrameThick');
+    if (frameThick) {
+      frameThick.addEventListener('input', (e) => {
+        state.borderWidth = Number(e.target.value);
+        state.borderStyle = 'solid';
+        syncArtControls();
+        renderPreview();
+      });
+    }
     document.getElementById('inputPackFiles').addEventListener('change', (e) => {
       loadPack([...e.target.files]);
       e.target.value = '';
