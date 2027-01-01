@@ -12,17 +12,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Abhaya+Libre:wght@500;700;800&family=Fredoka:wght@500;600;700&family=Gemunu+Libre:wght@500;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800&family=Poppins:wght@500;600;700;800&family=Maname&family=Noto+Serif+Sinhala:wght@400;600;700;800&family=Yaldevi:wght@400;500;600;700&family=Stick+No+Bills:wght@400;500;600;700;800&family=Tinos:wght@400;700&family=Arimo:wght@400;700&family=Carlito:wght@400;700&family=Gelasio:wght@400;700&family=Playfair+Display:wght@400;700&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=53" />
+  <link rel="stylesheet" href="style.css?v=37" />
   <style id="dynamicPageRule">@page { size: A4 portrait; margin: 0; }</style>
-<style>
-#greetingOverlay{position:fixed;inset:0;z-index:400;background:rgba(5,8,25,.88);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
-#greetingOverlay[hidden]{display:none}
-#greetingOverlay .g-wrap{position:relative;animation:gPop .45s ease both}
-#greetingOverlay img{display:block;width:auto;height:auto;width:min(94vw,61dvh,540px);max-height:92dvh;border-radius:22px;box-shadow:0 30px 90px rgba(0,0,0,.65)}
-#greetingClose{position:absolute;top:12px;right:12px;width:46px;height:46px;border:none;border-radius:50%;background:rgba(10,10,30,.62);color:#fff;font-size:21px;cursor:pointer;z-index:2;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-@keyframes gPop{from{opacity:0;transform:scale(.92) translateY(14px)}to{opacity:1;transform:scale(1) translateY(0)}}
-@media print{#greetingOverlay{display:none !important}}
-</style>
 </head>
 <body>
   <!-- ==================== TOP STUDIO BAR ==================== -->
@@ -142,21 +133,23 @@
             </details>
           </div>
 
-
           <div class="section-card">
-            <h2 class="section-title" data-i18n="secHeader">අමතර ශීර්ෂ තීරුව (Optional)</h2>
-            <label class="toggle-row">
-              <span data-i18n="lblShowHeader">ඉහළ ශීර්ෂ තීරුව පෙන්වන්න</span>
-              <input type="checkbox" id="toggleShowHeader" />
-            </label>
-            <div class="field-grid" id="headerFieldsWrap" style="display:none;">
+            <h2 class="section-title" data-i18n="secHeader">ලේබල් ශීර්ෂය</h2>
+            <div class="field-grid">
               <div class="field full">
                 <label for="inputHeaderTitle" data-i18n="lblHeaderTitle">මාතෘකාව / පාසල් නම</label>
                 <input type="text" id="inputHeaderTitle" />
               </div>
-              <div class="field full">
+              <div class="field">
                 <label for="inputYearBadge" data-i18n="lblYearBadge">වර්ෂය / ලාංඡනය</label>
                 <input type="text" id="inputYearBadge" />
+              </div>
+              <div class="field">
+                <label for="toggleShowHeader" data-i18n="lblShowHeader">ශීර්ෂය පෙන්වන්න</label>
+                <label class="toggle-row" style="padding:7px 10px;background:#fff;border:1px solid var(--border-strong);border-radius:8px;">
+                  <span data-i18n="optShow">පෙන්වන්න</span>
+                  <input type="checkbox" id="toggleShowHeader" />
+                </label>
               </div>
             </div>
           </div>
@@ -280,8 +273,6 @@
               <label class="btn btn-sm">පින්තූර කිහිපයක් (ලේබලයකට එකක්)<input type="file" id="inputPackFiles" accept="image/*" multiple hidden /></label>
               <button type="button" class="btn btn-sm" id="btnAnimalPack">සත්තු sticker 10</button>
             </div>
-            <p class="hint-text"><strong>Name tag sticker packs:</strong> pack එකක් තේරුවම frame එකයි, label එකකට එක වෙනස් රූපයයි auto වැටෙනවා. විස්තර ටික type කරන්න විතරයි ඕනි.</p>
-            <div class="pack-grid" id="packGrid"></div>
             <div class="image-preview-strip">
               <div class="meta"><strong id="artName"></strong></div>
               <button type="button" class="btn btn-sm btn-danger" id="btnRemoveArt">ඉවත්</button>
@@ -303,7 +294,7 @@
                 <input type="range" id="art_cut" min="0" max="100" step="2" />
               </div>
               <div class="field full">
-                <label>Sticker / photo ප්‍රමාණය <span class="field-value-badge" id="artVal_size">0%</span></label>
+                <label>ප්‍රමාණය <span class="field-value-badge" id="artVal_size">0%</span></label>
                 <input type="range" id="art_size" min="20" max="200" step="2" />
               </div>
               <div class="field full">
@@ -490,22 +481,11 @@
             </div>
             <div class="segmented theme-groups" id="themeGroups">
               <button type="button" data-group="fav">★ කැමති</button>
-              <button type="button" data-group="cartoon">කාටූන්</button>
               <button type="button" data-group="frame">රාමු</button>
               <button type="button" data-group="kids">ළමා</button>
               <button type="button" data-group="classic">සම්භාව්‍ය</button>
             </div>
             <div class="theme-grid" id="themeGrid"></div>
-            <div class="field full" style="margin-top:12px;">
-              <label>Sticker / photo ප්‍රමාණය <span class="field-value-badge" id="packSizeVal">100%</span></label>
-              <input type="range" id="rangePackSize" min="20" max="200" step="2" />
-              <p class="hint-text">මේ slider එකෙන් රූපය ලොකු/පොඩි කරන්න පුළුවන්.</p>
-            </div>
-            <div class="field full">
-              <label>රාමුවේ ඝනකම <span class="field-value-badge" id="frameThickVal">2</span></label>
-              <input type="range" id="rangeFrameThick" min="0" max="12" step="0.5" />
-              <p class="hint-text">මේ slider එකෙන් label රාමුවේ ඝනකම අඩු වැඩි කරන්න පුළුවන්.</p>
-            </div>
             <div class="field-grid" style="margin-top:12px;">
               <div class="field full">
                 <label>රාමුවේ පළල <span class="field-value-badge" id="frameWVal">100%</span></label>
@@ -522,7 +502,7 @@
               </div>
               <div class="field full">
                 <label><span data-i18n="lblBorderThick">ඝනකම</span> <span class="field-value-badge" id="valBorderWidth">2</span></label>
-                <input type="range" id="rangeBorderWidth" min="0" max="12" step="0.5" />
+                <input type="range" id="rangeBorderWidth" min="0" max="6" step="0.5" />
               </div>
             </div>
             <div class="color-row">
@@ -767,7 +747,7 @@
           <button type="button" id="dragArtBtn">රූපය</button>
           <button type="button" id="dragTextBtn">විස්තර</button>
         </div>
-        <small class="app-version">v54</small>
+        <small class="app-version">v37</small>
       </div>
 
       <div class="stage-scroll" id="stageScroll">
@@ -793,58 +773,13 @@
 
   <!-- jsPDF for direct client-side print-ready PDF export (falls back cleanly to browser print) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-  <script src="assets-bundle.js?v=53"></script>
-  <script src="templates.js?v=53"></script>
-  <script src="legacy-font.js?v=53"></script>
-  <script src="themes-kids.js?v=53"></script>
-  <script src="themes-classic.js?v=53"></script>
-  <script src="themes-packs.js?v=53"></script>
-  <script src="themes-name-tags.js?v=53"></script>
-  <script src="themes-cartoon.js?v=53"></script>
-  <script src="app.js?v=53"></script>
-  <script src="pwa.js?v=53"></script>
+  <script src="assets-bundle.js?v=37"></script>
+  <script src="templates.js?v=37"></script>
+  <script src="legacy-font.js?v=37"></script>
+  <script src="themes-kids.js?v=37"></script>
+  <script src="themes-classic.js?v=37"></script>
+  <script src="app.js?v=37"></script>
+  <script src="pwa.js?v=37"></script>
   <button type="button" id="btnUndo" class="undo-btn no-print" disabled title="Ctrl+Z">↶ Undo</button>
-
-<div id="greetingOverlay" hidden role="dialog" aria-label="Happy New Year 2027 greeting">
-  <div class="g-wrap">
-    <button type="button" id="greetingClose" aria-label="වහන්න">✕</button>
-    <img src="greeting-2027.jpg" alt="Happy New Year 2027 — This greeting is shared by Kasun Madhushanka">
-  </div>
-</div>
-<script>
-/* Kasun's New Year greeting: every entry on 1 January 2027 only.
-   Also checks when an installed app is resumed (no page reload) and at midnight. */
-(function(){
-  var overlay = document.querySelector("#greetingOverlay");
-  if(!overlay) return;
-  var preview = new URLSearchParams(location.search).get("greeting") === "preview";
-  var dismissed = false;
-  var wasGreetingDay = false;
-  function isGreetingDay(){
-    var now = new Date();
-    return now.getFullYear() === 2027 && now.getMonth() === 0 && now.getDate() === 1;
-  }
-  function show(){ overlay.hidden = false; document.body.style.overflow = "hidden"; }
-  function close(){ overlay.hidden = true; document.body.style.overflow = ""; dismissed = true; }
-  function check(entry){
-    var today = isGreetingDay();
-    if(preview){ if(entry && !dismissed) show(); return; }
-    if(today && (entry || !wasGreetingDay) && !dismissed) show();
-    if(!today && !overlay.hidden) close();
-    wasGreetingDay = today;
-  }
-  document.querySelector("#greetingClose").addEventListener("click", close);
-  overlay.addEventListener("click", function(e){ if(e.target === overlay) close(); });
-  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !overlay.hidden) close(); });
-  document.addEventListener("visibilitychange", function(){
-    if(document.visibilityState === "hidden"){ dismissed = false; }
-    else { check(true); }
-  });
-  window.addEventListener("pageshow", function(){ check(true); });
-  window.addEventListener("focus", function(){ check(false); });
-  setInterval(function(){ check(false); }, 30000);
-  check(true);
-})();
-</script>
 </body>
 </html>

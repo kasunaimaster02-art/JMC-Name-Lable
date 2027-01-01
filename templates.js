@@ -226,7 +226,7 @@ const JMC_FIELD_DEFAULTS = [
   { key: 'subject', labelEn: 'Subject', labelSi: 'විෂය', visible: true },
   { key: 'grade', labelEn: 'Grade', labelSi: 'ශ්‍රේණිය', visible: true },
   { key: 'school', labelEn: 'School', labelSi: 'පාසල', visible: true },
-  { key: 'year', labelEn: 'Year', labelSi: 'වර්ෂය', visible: true },
+  { key: 'year', labelEn: 'Year', labelSi: 'වර්ෂය', visible: false },
   { key: 'roll', labelEn: 'Index / Roll No', labelSi: 'ඇතුළත් අංකය', visible: false },
   { key: 'teacher', labelEn: 'Teacher', labelSi: 'ගුරුතුමා / ගුරුතුමිය', visible: false },
   { key: 'phone', labelEn: 'Contact No', labelSi: 'දුරකථන', visible: false }
