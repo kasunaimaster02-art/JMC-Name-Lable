@@ -539,6 +539,10 @@
     return !!(state.pack.length || state.art.src);
   }
 
+  // Name-tag stickers keep inside the frame: wide ones shrink to fit this width (% of label).
+  const isStickerPack = () => state.pack.length > 0 && state.pack[0].startsWith('name-tags/');
+  const stickerWidth = (size) => (34 * size) / 72;
+
   // null: the sliders move every picture. A number: only that label's picture.
   let artPick = null;
 
@@ -1360,7 +1364,7 @@
       <div class="book-label${tightRows ? ' tight' : ''}${state.boldText === false ? ' text-regular' : ''}${hasArt() || state.customBgSrc ? ' has-art' : ''}${(theme.stretch && !state.customBgSrc) || theme.lines || state.borderStyle === 'double' ? ' framed' : ''}" style="background-color:${bgColor}; border-radius:${frameGap().y < 0 ? 0 : state.radius}px; font-family:${labelFontStack(font)};">
         ${bgSrc ? `<img class="book-label-bg-img" src="${escapeHtml(bgSrc)}" alt="" style="${bgStyle()}" />` : ''}
         ${tintAlpha > 0 ? `<div class="book-label-tint" style="background:rgba(255,255,255,${tintAlpha.toFixed(2)});"></div>` : ''}
-        ${artAt(artIndex) ? `<img class="book-label-art" src="${escapeHtml(resolveAsset(getArtSrc()))}" alt="" style="height:${artPos(artIndex).size}%; left:${artPos(artIndex).x}%; top:${artPos(artIndex).y}%; opacity:${state.art.opacity / 100};" />` : ''}
+        ${artAt(artIndex) ? `<img class="book-label-art" src="${escapeHtml(resolveAsset(getArtSrc()))}" alt="" style="height:${artPos(artIndex).size}%; ${isStickerPack() ? `width:${stickerWidth(artPos(artIndex).size)}%; max-width:none; object-fit:contain; ` : ''}left:${artPos(artIndex).x}%; top:${artPos(artIndex).y}%; opacity:${state.art.opacity / 100};" />` : ''}
         <div class="book-label-inner" style="margin:${frameGap().y}cqh ${frameGap().x}cqw; width:${frameSize().w}%; height:${frameSize().h}%; flex:0 0 auto;">
           ${headerHtml}
           <div class="${bodyClass}">
@@ -1611,8 +1615,9 @@
           state.borderWidth = 4;
           state.radius = 18;
           state.art.size = 72;
-          state.art.x = 82;
-          state.art.y = 58;
+          state.art.x = 79;
+          state.art.line = 0;
+          state.art.y = 57;
           state.text = { ...state.text, w: 68 };
         }
         syncControlsFromState();
@@ -2097,8 +2102,13 @@
 
     if (assets.art) {
       const pos = assets.artPos || state.art;
-      const ah = h * (pos.size / 100);
-      const aw = ah * ((assets.art.naturalWidth || 1) / (assets.art.naturalHeight || 1));
+      let ah = h * (pos.size / 100);
+      let aw = ah * ((assets.art.naturalWidth || 1) / (assets.art.naturalHeight || 1));
+      const maxW = (w * stickerWidth(pos.size)) / 100;
+      if (isStickerPack() && aw > maxW) {
+        ah *= maxW / aw;
+        aw = maxW;
+      }
       ctx.save();
       ctx.globalAlpha = state.art.opacity / 100;
       ctx.drawImage(assets.art, x + w * (pos.x / 100) - aw / 2, y + h * (pos.y / 100) - ah / 2, aw, ah);
@@ -3117,8 +3127,9 @@
             state.borderWidth = 4;
             state.radius = 18;
             state.art.size = 72;
-            state.art.x = 82;
-            state.art.y = 58;
+            state.art.x = 79;
+            state.art.line = 0;
+            state.art.y = 57;
             state.text = { ...state.text, w: 68 };
           }
           usePack([...window.JMC_PACKS[btn.dataset.pack]]);
