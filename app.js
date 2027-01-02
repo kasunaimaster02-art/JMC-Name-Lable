@@ -490,14 +490,9 @@
     let room = (state.showHeader ? 56 : 74) - shrunk;
     if (photoOnTop) room *= 0.55;
     tightRows = sum * 1.48 > room;
-    let line = 1.48;
-    if (tightRows) {
-      line = 1.25;
-      room = 97 - 2 * (isFramed() ? 8.5 : 3) - (state.showHeader ? titleBandHeight() + 1.5 : 0) - 0.4 * (n - 1) - shrunk;
-      if (photoOnTop) room *= 0.55;
-    }
-    const fit = sum * line > room ? room / (sum * line) : 1;
-    sizes = sizes.map((v) => v * fit);
+    // The size the user chose wins: rows pack tighter instead of the
+    // letters being shrunk back, so text can be made as large as needed.
+    if (tightRows) tightRows = true;
 
     // Enlarged text must not be cut off: a long row shrinks just enough to fit the width.
     const dim = getSheetDimensionsMm();
